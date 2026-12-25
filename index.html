@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaun Banega Crorepati — Bilingual Quiz Game Arena</title>
+<style>
+  :root {
+    --bg-deep: #040818;
+    --bg-mid: #0a163d;
+    --royal: #10328a;
+    --electric: #2478ff;
+    --cyan: #38e0ff;
+    --gold: #ffd166;
+    --gold-dark: #c9971c;
+    --gold-light: #fff0b3;
+    --success: #16db65;
+    --danger: #ff4757;
+    --glass: rgba(12, 28, 72, 0.72);
+    --glass-border: rgba(255, 209, 102, 0.28);
+    --glass-blue-border: rgba(56, 224, 255, 0.26);
+    --text: #f4f7ff;
+    --muted: #9eb2db;
+    --radius: 14px;
+    --shadow-3d: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    min-height: 100%;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Noto Sans Devanagari', sans-serif;
+    background: radial-gradient(circle at 50% 0%, #163b91 0%, #071230 48%, #030612 100%);
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.38;
+    font-size: 15.5px;
+  }
+  body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+    animation: none !important; transition: none !important;
+  }
+  .studio-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    background:
+      radial-gradient(ellipse 65% 45% at 50% 0%, rgba(36, 120, 255, 0.28), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 20% 80%, rgba(212, 175, 55, 0.12), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 80% 75%, rgba(56, 224, 255, 0.12), transparent 70%);
+  }
+  #particleCanvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  #confettiCanvas { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+  .app-shell { position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+
+  /* Compact Sticky Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50; height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 0 12px; background: rgba(4, 10, 28, 0.88);
+    backdrop-filter: blur(14px); border-bottom: 1px solid var(--glass-border);
+  }
+  .brand-mini {
+    display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0;
+    font-weight: 800; letter-spacing: 0.4px; font-size: 0.92rem;
+    background: linear-gradient(135deg, #fff5c8, #ffd166, #d49b1a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand-mini svg { width: 26px; height: 26px; flex-shrink: 0; }
+  .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .pill-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;
+    background: rgba(255, 209, 102, 0.14); border: 1px solid rgba(255, 209, 102, 0.45);
+    color: var(--gold-light); white-space: nowrap;
+  }
+  .pill-badge.live { background: rgba(22, 219, 101, 0.14); border-color: rgba(22, 219, 101, 0.5); color: #7dffb0; }
+  .pill-badge.blue { background: rgba(56, 224, 255, 0.12); border-color: rgba(56, 224, 255, 0.4); color: #9beeff; }
+  .icon-btn {
+    border: 1px solid var(--glass-blue-border); background: rgba(16, 42, 105, 0.75);
+    color: var(--text); border-radius: 9px; padding: 5px 8px;
+    font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; transition: transform .15s, border-color .15s;
+  }
+  .icon-btn:hover { border-color: var(--gold); background: rgba(26, 66, 155, 0.88); }
+  .lang-switch {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+    border-radius: 999px; border: 1px solid rgba(255, 209, 102, 0.35);
+    background: rgba(8, 24, 64, 0.88); cursor: pointer; user-select: none;
+    transition: border-color .2s;
+  }
+  .lang-switch:hover { border-color: var(--gold); }
+  .lang-opt {
+    padding: 4px 10px; border-radius: 999px; font-size: 0.78rem;
+    font-weight: 800; color: rgba(255,255,255,0.62); line-height: 1;
+    transition: background .2s, color .2s;
+  }
+  .lang-opt.active {
+    background: linear-gradient(135deg, #ffd166, #f5b726);
+    color: #1a1200;
+  }
+
+  /* Screens */
+  .screen { display: none; width: 100%; max-width: 1120px; margin: 0 auto; padding: 12px 10px 28px; animation: fadeSlide .28s ease both; }
+  .screen.active { display: block; }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Glass Cards */
+  .glass {
+    background: var(--glass); backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border); border-radius: var(--radius);
+    box-shadow: var(--shadow-3d); padding: 14px;
+  }
+  .glass.blue { border-color: var(--glass-blue-border); }
+
+  /* Buttons — compact & crisp on mobile */
+  .btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 10px; cursor: pointer; font-family: inherit;
+    font-weight: 800; font-size: 0.86rem; letter-spacing: 0.2px; padding: 9px 14px; color: #fff;
+    transition: transform .12s, filter .15s; text-decoration: none;
+  }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-gold { background: linear-gradient(180deg, #ffe285 0%, #f5b726 52%, #c9860a 100%); color: #1c1200; box-shadow: 0 3px 0 #7a5002, 0 6px 16px rgba(255, 193, 7, 0.28); }
+  .btn-blue { background: linear-gradient(180deg, #3c9bff 0%, #1964e8 55%, #0c3d9e 100%); box-shadow: 0 3px 0 #07225c, 0 6px 14px rgba(26, 120, 255, 0.26); }
+  .btn-glass { background: rgba(18, 42, 102, 0.72); border: 1px solid var(--glass-blue-border); }
+  .btn-danger { background: linear-gradient(180deg, #ff6b7a 0%, #e02d42 100%); box-shadow: 0 3px 0 #780d1a; }
+  .btn-cyan { background: linear-gradient(180deg, #38e0ff 0%, #0ea5e9 55%, #0369a1 100%); color: #041826; box-shadow: 0 3px 0 #082f49; }
+  .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+
+  /* Splash */
+  #screen-splash { min-height: 100vh; min-height: 100dvh; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #screen-splash.active { display: flex; }
+  .logo-emblem { width: 108px; height: 108px; margin-bottom: 14px; filter: drop-shadow(0 0 24px rgba(255, 209, 102, 0.5)); animation: pulseGlow 2.4s ease-in-out infinite; }
+  @keyframes pulseGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .title-gold { font-size: clamp(1.32rem, 5.2vw, 2.5rem); font-weight: 900; letter-spacing: 1px; text-align: center; background: linear-gradient(180deg, #ffffff 0%, #ffe285 45%, #d49b1a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .loader-bar { width: 200px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 14px; }
+  .loader-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--electric), var(--gold), var(--cyan)); animation: loadBar 1.5s ease forwards; }
+  @keyframes loadBar { to { width: 100%; } }
+
+  /* Mobile-First Grids */
+  .grid { display: grid; gap: 10px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tiles-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+
+  @media (max-width: 720px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .grid-2-stack { grid-template-columns: 1fr; }
+    .brand-mini span { font-size: 0.68rem; letter-spacing: 0.1px; line-height: 1.08; }
+  }
+
+  .flex { display: flex; align-items: center; gap: 8px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .mt-1 { margin-top: 6px; } .mt-2 { margin-top: 12px; } .mt-3 { margin-top: 18px; }
+  .mb-1 { margin-bottom: 6px; } .mb-2 { margin-bottom: 12px; }
+  .text-center { text-align: center; } .text-gold { color: var(--gold); } .text-cyan { color: var(--cyan); }
+  .text-muted { color: #b9c9f0; } .text-sm { font-size: 0.98rem; line-height: 1.45; } .text-xs { font-size: 0.92rem; line-height: 1.45; }
+
+  h2 { font-size: 1.32rem; }
+  h3 { font-size: 1.1rem; }
+
+  /* Form controls */
+  label.field-label { display: block; font-size: 0.88rem; font-weight: 800; color: var(--gold-light); margin-bottom: 5px; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%; padding: 8px 10px; border-radius: 9px; background: rgba(5, 14, 38, 0.88); color: var(--text);
+    border: 1px solid rgba(56, 224, 255, 0.3); font-family: inherit; font-size: 0.85rem; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.2); }
+  textarea { min-height: 60px; resize: vertical; }
+
+  /* Feature Tiles — sleek mobile proportions */
+  .tile {
+    background: linear-gradient(155deg, rgba(16, 42, 108, 0.84), rgba(7, 18, 48, 0.94));
+    border: 1px solid rgba(255, 209, 102, 0.24); border-radius: 12px; padding: 11px 10px; cursor: pointer;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.36); transition: transform .14s, border-color .14s;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .tile .t-icon { font-size: 1.35rem; line-height: 1.1; }
+  .tile .t-title { font-weight: 900; font-size: 1.02rem; letter-spacing: 0.2px; color: #fff; }
+  .tile .t-sub { font-size: 0.83rem; color: #c7d6fa; line-height: 1.3; font-weight: 600; }
+
+  /* Stat Card */
+  .stat-box {
+    background: rgba(8, 22, 58, 0.82); border: 1px solid var(--glass-blue-border);
+    border-radius: 11px; padding: 8px 6px; text-align: center;
+  }
+  .stat-box .sv { font-size: 1.26rem; font-weight: 900; color: var(--gold); }
+  .stat-box .sl { font-size: 0.78rem; color: #d0dcf8; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; margin-top: 2px; }
+
+  /* Quiz Arena */
+  .arena-grid { display: grid; grid-template-columns: 1fr 250px; gap: 12px; align-items: start; }
+  @media (max-width: 860px) { .arena-grid { grid-template-columns: 1fr; } .ladder-sidebar { display: none; } }
+  .timer-wrap { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+  .timer-wrap svg { transform: rotate(-90deg); width: 48px; height: 48px; }
+  .timer-bg { fill: none; stroke: rgba(255,255,255,0.12); stroke-width: 5.5; }
+  .timer-fg { fill: none; stroke: var(--gold); stroke-width: 5.5; stroke-linecap: round; transition: stroke-dashoffset .3s linear, stroke .2s; }
+  .timer-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.92rem; color: #fff; }
+  .lifeline-bar { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 9px 0 2px; }
+  .ll-btn {
+    background: linear-gradient(180deg, #1b42a3 0%, #0d235c 100%); border: 1px solid var(--gold);
+    color: var(--gold-light); border-radius: 999px; padding: 6px 11px; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .ll-btn:disabled { opacity: 0.28; text-decoration: line-through; cursor: not-allowed; border-color: #556; }
+  .question-box {
+    background: linear-gradient(180deg, rgba(16, 46, 122, 0.94), rgba(6, 18, 52, 0.96));
+    border: 1.5px solid var(--gold); border-radius: 14px; padding: 14px 12px; text-align: center;
+    box-shadow: 0 0 22px rgba(36, 120, 255, 0.26); margin: 10px 0 12px;
+  }
+  .question-text { font-size: clamp(1.08rem, 3.4vw, 1.32rem); font-weight: 800; line-height: 1.42; color: #ffffff; }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 560px) { .options-grid { grid-template-columns: 1fr; gap: 7px; } }
+  .opt-btn {
+    display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; padding: 10px 11px; border-radius: 11px; cursor: pointer;
+    background: linear-gradient(180deg, rgba(18, 46, 118, 0.92), rgba(8, 22, 60, 0.96));
+    border: 1.5px solid rgba(56, 224, 255, 0.44); color: var(--text); font-family: inherit; font-size: 0.98rem; font-weight: 700;
+    box-shadow: 0 3px 0 rgba(4, 12, 34, 0.9); transition: transform .1s, border-color .14s, opacity .25s;
+  }
+  .opt-btn .opt-key {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 209, 102, 0.16); border: 1px solid var(--gold); color: var(--gold); font-weight: 900; font-size: 0.76rem;
+  }
+  .opt-btn.selected { background: linear-gradient(180deg, #f5b726, #c9860a); border-color: #fff3b0; color: #1b1100; }
+  .opt-btn.selected .opt-key { background: #1b1100; color: var(--gold); }
+  .opt-btn.correct { background: linear-gradient(180deg, #22e573, #0e9e4a) !important; border-color: #c2ffdb !important; color: #02200e !important; animation: pulseCorrect .45s ease 2; }
+  .opt-btn.wrong { background: linear-gradient(180deg, #ff5f6d, #c91f37) !important; border-color: #ffd0d5 !important; color: #fff !important; animation: shakeWrong .35s ease; }
+  .opt-btn.removed { opacity: 0.16; pointer-events: none; transform: scale(0.97); }
+  @keyframes pulseCorrect { 0%,100%{transform:scale(1);} 50%{transform:scale(1.02);} }
+  @keyframes shakeWrong { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+
+  .ladder-list { display: flex; flex-direction: column-reverse; gap: 3px; }
+  .ladder-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 9px; border-radius: 7px; font-size: 0.88rem; font-weight: 800; color: #c9d7f8; border: 1px solid transparent; }
+  .ladder-row.checkpoint { color: #fff; border-color: rgba(255,209,102,0.32); background: rgba(255,209,102,0.08); }
+  .ladder-row.passed { color: var(--success); }
+  .ladder-row.current { background: linear-gradient(90deg, #f5b726, #ffe285); color: #1c1200; font-weight: 900; }
+
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(56,224,255,0.2); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 440px; }
+  th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  th { background: rgba(16, 42, 108, 0.9); color: var(--gold); font-weight: 800; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tab-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--glass-blue-border); background: rgba(10, 26, 68, 0.72); color: var(--muted); font-weight: 700; font-size: 0.76rem; cursor: pointer; }
+  .tab-btn.active { background: var(--gold); color: #1b1200; border-color: var(--gold); }
+
+  .poll-bars { display: flex; align-items: flex-end; justify-content: space-around; height: 150px; gap: 10px; padding: 10px 6px 2px; }
+  .poll-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .poll-bar-track { width: 100%; max-width: 48px; flex: 1; background: rgba(255,255,255,0.08); border-radius: 8px; display: flex; align-items: flex-end; overflow: hidden; }
+  .poll-bar-fill { width: 100%; height: 0%; background: linear-gradient(180deg, var(--cyan), var(--electric)); border-radius: 8px 8px 0 0; transition: height .6s ease; }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 500; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(2, 6, 18, 0.78); backdrop-filter: blur(8px); }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; background: linear-gradient(160deg, #102a6e, #06102e); border: 1.5px solid var(--gold); border-radius: 14px; padding: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+
+  #toastContainer { position: fixed; bottom: 14px; right: 12px; left: 12px; z-index: 800; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+  .toast { padding: 10px 15px; border-radius: 10px; font-size: 0.9rem; font-weight: 800; background: rgba(12, 28, 72, 0.96); border: 1px solid var(--gold); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.45); max-width: 300px; }
+  .toast.err { border-color: var(--danger); background: rgba(70, 12, 24, 0.96); }
+  .toast.ok { border-color: var(--success); }
+
+  .ach-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 11px; background: rgba(10, 24, 62, 0.8); border: 1px solid rgba(255,255,255,0.14); }
+  .ach-card.unlocked { border-color: var(--gold); background: rgba(28, 52, 118, 0.86); }
+  .ach-card.locked { opacity: 0.52; filter: grayscale(0.7); }
+  .ach-icon { font-size: 1.5rem; }
+
+
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .setting-row:last-child { border-bottom: none; }
+  .switch-chk { width: 19px; height: 19px; accent-color: var(--electric); flex-shrink: 0; }
+
+  .offline-banner { background: rgba(255, 71, 87, 0.22); border-bottom: 1px solid var(--danger); color: #ffd6db; text-align: center; padding: 5px 10px; font-size: 0.74rem; font-weight: 700; display: none; }
+
+  /* Colorful Eye-Catching TV-Show Typography Upgrade */
+  #dashName {
+    font-size: 1.28rem !important;
+    font-weight: 900;
+    background: linear-gradient(90deg, #ffffff 0%, #ffe285 60%, #38e0ff 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stats-grid .stat-box:nth-child(1) .sv { color: #ffd166; text-shadow: 0 0 12px rgba(255,209,102,0.35); }
+  .stats-grid .stat-box:nth-child(2) .sv { color: #38e0ff; text-shadow: 0 0 12px rgba(56,224,255,0.35); }
+  .stats-grid .stat-box:nth-child(3) .sv { color: #2ef28d; text-shadow: 0 0 12px rgba(46,242,141,0.35); }
+  .stats-grid .stat-box:nth-child(4) .sv { color: #ff9f43; text-shadow: 0 0 12px rgba(255,159,67,0.35); }
+
+  .tiles-grid .tile:nth-child(1) .t-title { color: #ffd166; font-size: 1.12rem; }
+  .tiles-grid .tile:nth-child(2) .t-title { color: #ffcf5c; }
+  .tiles-grid .tile:nth-child(3) .t-title { color: #2ef28d; }
+  .tiles-grid .tile:nth-child(4) .t-title { color: #38e0ff; }
+  .tiles-grid .tile:nth-child(5) .t-title { color: #c4a3ff; }
+  .tiles-grid .tile:nth-child(6) .t-title { color: #ff9f6e; }
+  .tiles-grid .tile:nth-child(7) .t-title { color: #7ce0ff; }
+
+  .tiles-grid .tile:nth-child(2) { border-color: rgba(255,207,92,0.38); }
+  .tiles-grid .tile:nth-child(3) { border-color: rgba(46,242,141,0.35); }
+  .tiles-grid .tile:nth-child(4) { border-color: rgba(56,224,255,0.35); }
+  .tiles-grid .tile:nth-child(5) { border-color: rgba(196,163,255,0.35); }
+  .tiles-grid .tile:nth-child(6) { border-color: rgba(255,159,110,0.35); }
+  .tiles-grid .tile:nth-child(7) { border-color: rgba(124,224,255,0.35); }
+
+  .modal-card h3 { font-size: 1.24rem; font-weight: 900; }
+  .modal-card p { font-size: 1.02rem; line-height: 1.5; }
+
+  .avatar-photo {
+    width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+    border: 2.5px solid #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.45);
+    display: inline-block; vertical-align: middle; flex-shrink: 0;
+  }
+  .avatar-photo-lg {
+    width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+    border: 3px solid #ffd166; box-shadow: 0 0 16px rgba(56,224,255,0.45);
+  }
+  .kbc-footer {
+    text-align: center; padding: 14px 10px 14px; margin-top: auto;
+    font-size: 0.92rem; font-weight: 900; letter-spacing: 0.5px;
+  }
+  .kbc-footer .credit-label {
+    color: #c7d6fa; font-weight: 700; font-size: 0.86rem;
+  }
+  .kbc-footer .credit-name {
+    background: linear-gradient(90deg, #ffd166 0%, #ff6b9d 32%, #38e0ff 68%, #2ef28d 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.06rem; font-weight: 900;
+    animation: kbcShine 3.6s linear infinite;
+  }
+  @keyframes kbcShine { to { background-position: 200% center; } }
+</style>
+</head>
+<body>
+<div class="studio-bg"></div>
+<canvas id="particleCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+<div id="offlineBanner" class="offline-banner">Offline — reconnecting when network returns...</div>
+
+<div class="app-shell">
+  <!-- COMPACT TOPBAR (No Demo badge, no Login/Logout) -->
+  <header class="topbar" id="topbar" style="display:none;">
+    <div class="brand-mini" onclick="nav('dashboard')" title="Kaun Banega Crorepati Home">
+      <svg viewBox="0 0 64 64" fill="none">
+        <defs><linearGradient id="gCrown" x1="0" y1="0" x2="64" y2="64"><stop offset="0%" stop-color="#fff4b8"/><stop offset="50%" stop-color="#ffd166"/><stop offset="100%" stop-color="#b87c07"/></linearGradient></defs>
+        <polygon points="32,4 58,19 58,45 32,60 6,45 6,19" fill="#0d2a78" stroke="url(#gCrown)" stroke-width="4"/>
+        <path d="M18 40L22 24L32 32L42 24L46 40H18Z" fill="url(#gCrown)"/>
+        <circle cx="32" cy="46" r="3" fill="#38e0ff"/>
+      </svg>
+      <span>KAUN BANEGA CROREPATI</span>
+    </div>
+    <div class="topbar-right">
+      <div class="lang-switch" id="langToggleBtn" onclick="toggleLanguage()" role="button" aria-label="Switch Language" title="Switch Language"><span class="lang-opt active" id="langOptEn">Eng</span><span class="lang-opt" id="langOptHi">हिंदी</span></div>
+      <button class="icon-btn" onclick="toggleMuteQuick()" id="soundQuickBtn" title="Toggle Sound">🔊</button>
+      <button class="icon-btn" onclick="nav('dashboard')" id="navHomeBtn" title="Home">🏠</button>
+    </div>
+  </header>
+
+  <!-- SPLASH SCREEN -->
+  <section id="screen-splash" class="screen active">
+    <svg class="logo-emblem" viewBox="0 0 140 140" fill="none">
+      <defs>
+        <linearGradient id="sGold" x1="0" y1="0" x2="140" y2="140"><stop offset="0%" stop-color="#fff6c4"/><stop offset="48%" stop-color="#ffd166"/><stop offset="100%" stop-color="#b57c04"/></linearGradient>
+        <radialGradient id="sInner" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#2268f5"/><stop offset="100%" stop-color="#071742"/></radialGradient>
+      </defs>
+      <polygon points="70,8 124,39 124,101 70,132 16,101 16,39" fill="url(#sInner)" stroke="url(#sGold)" stroke-width="6"/>
+      <polygon points="70,22 110,45 110,95 70,118 30,95 30,45" fill="none" stroke="rgba(56,224,255,0.55)" stroke-width="2"/>
+      <path d="M40 84L48 50L70 68L92 50L100 84H40Z" fill="url(#sGold)"/>
+      <circle cx="48" cy="46" r="5" fill="#fff3b0"/><circle cx="70" cy="40" r="6" fill="#38e0ff"/><circle cx="92" cy="46" r="5" fill="#fff3b0"/>
+      <rect x="44" y="88" width="52" height="7" rx="3.5" fill="url(#sGold)"/>
+    </svg>
+    <h1 class="title-gold">KAUN BANEGA CROREPATI</h1>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+    <p class="text-xs text-muted" style="letter-spacing:1.5px;font-weight:700;text-transform:uppercase;margin-top:2px;">Loading...</p>
+  </section>
+
+  <!-- MAIN DASHBOARD (Directly after splash — NO Sign-in / Guest gate) -->
+  <section id="screen-dashboard" class="screen">
+    <div class="glass mb-2">
+      <div class="flex-between">
+        <div class="flex">
+          <div style="font-size:1.9rem; cursor:pointer;" id="dashAvatar" onclick="nav('profile')">👑</div>
+          <div>
+            <h2 id="dashName" style="font-size:1.05rem;">Challenger</h2>
+            <div class="text-xs text-muted"><span id="dashLevelBadge">Lv. 1</span> • <span id="dashXpText">0 XP</span></div>
+          </div>
+        </div>
+        <button class="btn btn-gold" onclick="quickStartSingle()">▶ <span data-i18n="play_now">Play Now</span></button>
+      </div>
+      <div class="stats-grid mt-2">
+        <div class="stat-box"><div class="sv" id="statBestPrize">₹0</div><div class="sl" data-i18n="best_prize">Best Prize</div></div>
+        <div class="stat-box"><div class="sv" id="statTotalGames">0</div><div class="sl" data-i18n="games">Games</div></div>
+        <div class="stat-box"><div class="sv" id="statAccuracy">0%</div><div class="sl" data-i18n="accuracy">Accuracy</div></div>
+        <div class="stat-box"><div class="sv" id="statStreak">0 🔥</div><div class="sl" data-i18n="daily_streak">Streak</div></div>
+      </div>
+    </div>
+
+    <div id="resumeBanner" class="glass blue mb-2" style="display:none;">
+      <div class="flex-between">
+        <div><strong class="text-cyan text-sm" data-i18n="resume_available">Interrupted Game Found!</strong><div class="text-xs text-muted" id="resumeBannerDetail"></div></div>
+        <div class="flex">
+          <button class="btn btn-gold btn-sm" onclick="resumeSavedGame()" data-i18n="resume">Resume</button>
+          <button class="btn btn-glass btn-sm" onclick="discardSavedGame()" data-i18n="discard">Discard</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiles-grid">
+      <div class="tile" style="grid-column:1 / -1; border-color:rgba(255,209,102,0.5);" onclick="nav('single-setup')"><div class="t-icon">🎯</div><div class="t-title" data-i18n="single_player">Single Player</div><div class="t-sub" data-i18n="single_sub">16 Qs to ₹7 Crore</div></div>
+      <div class="tile" onclick="nav('leaderboard')"><div class="t-icon">🏆</div><div class="t-title" data-i18n="leaderboard">Leaderboard</div><div class="t-sub" data-i18n="lb_sub">Top rankings</div></div>
+      <div class="tile" onclick="nav('ladder-view')"><div class="t-icon">💰</div><div class="t-title" data-i18n="prize_ladder">Prize Ladder</div><div class="t-sub" data-i18n="ladder_sub">Q5 & Q10 safe</div></div>
+      <div class="tile" onclick="nav('profile')"><div class="t-icon">👤</div><div class="t-title" data-i18n="profile">Profile</div><div class="t-sub" data-i18n="prof_sub">Avatar & stats</div></div>
+      <div class="tile" onclick="nav('history')"><div class="t-icon">📜</div><div class="t-title" data-i18n="game_history">History</div><div class="t-sub" data-i18n="hist_sub">Past games</div></div>
+      <div class="tile" onclick="nav('achievements')"><div class="t-icon">🎖️</div><div class="t-title" data-i18n="achievements">Achievements</div><div class="t-sub" data-i18n="ach_sub">Badges & XP</div></div>
+      <div class="tile" onclick="nav('settings')"><div class="t-icon">⚙️</div><div class="t-title" data-i18n="settings">Settings</div><div class="t-sub" data-i18n="set_sub">Audio & language</div></div>
+    </div>
+  </section>
+
+  <!-- SINGLE PLAYER SETUP -->
+  <section id="screen-single-setup" class="screen">
+    <div class="glass" style="max-width:640px; margin:0 auto;">
+      <div class="flex-between mb-2">
+        <h2 class="text-gold" data-i18n="single_player">Single Player</h2>
+        <button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button>
+      </div>
+      <div class="grid grid-2 grid-2-stack">
+        <div><label class="field-label" data-i18n="select_category">Category</label><select id="singleCatSelect"></select></div>
+        <div>
+          <label class="field-label" data-i18n="select_difficulty">Difficulty Mode</label>
+          <select id="singleDiffSelect">
+            <option value="">Classic Progressive (EASY → EXPERT)</option>
+            <option value="EASY">EASY</option><option value="MEDIUM">MEDIUM</option><option value="HARD">HARD</option><option value="EXPERT">EXPERT</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-2 text-xs text-muted" id="singlePoolInfo"></div>
+      <div class="mt-3 flex-between">
+        <button class="btn btn-glass btn-sm" onclick="nav('difficulty')" data-i18n="difficulty_guide">Difficulty Info</button>
+        <button class="btn btn-gold" onclick="startSingleGame()" data-i18n="start_game">Start 16-Q Game →</button>
+      </div>
+    </div>
+  </section>
+  <!-- DIFFICULTY -->
+  <section id="screen-difficulty" class="screen">
+    <div class="glass" style="max-width:680px; margin:0 auto;">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="select_difficulty">Difficulty Engine</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="grid grid-2">
+        <div class="tile" onclick="chooseDiffAndPlay('EASY')"><div class="t-icon">🟢</div><div class="t-title">EASY (Q1–Q5)</div><div class="t-sub">Up to ₹10,000 checkpoint</div></div>
+        <div class="tile" onclick="chooseDiffAndPlay('MEDIUM')"><div class="t-icon">🟡</div><div class="t-title">MEDIUM (Q6–Q10)</div><div class="t-sub">Up to ₹3,20,000 checkpoint</div></div>
+        <div class="tile" onclick="chooseDiffAndPlay('HARD')"><div class="t-icon">🟠</div><div class="t-title">HARD (Q11–Q15)</div><div class="t-sub">Up to ₹1,00,00,000</div></div>
+        <div class="tile" onclick="chooseDiffAndPlay('EXPERT')"><div class="t-icon">🔴</div><div class="t-title">EXPERT (Q16)</div><div class="t-sub">Jackpot ₹7,00,00,000</div></div>
+      </div>
+    </div>
+  </section>
+  <!-- QUIZ ARENA -->
+  <section id="screen-arena" class="screen">
+    <div class="arena-grid">
+      <div>
+        <div class="glass" style="padding:10px 11px;">
+          <div class="flex-between" style="flex-wrap:nowrap;">
+            <div style="min-width:0;">
+              <div class="flex" style="flex-wrap:wrap; gap:4px;">
+                <span class="pill-badge" id="arenaQBadge">Q 1 / 16</span>
+                <span class="pill-badge blue" id="arenaDiffBadge">EASY</span>
+                <span class="pill-badge" id="arenaCatBadge">General</span>
+              </div>
+              <div class="text-xs mt-1">
+                <span class="text-muted" data-i18n="playing_for">Playing for:</span> <strong class="text-gold" id="arenaTargetPrize">₹1,000</strong>
+                • <span class="text-muted" data-i18n="secured">Secured:</span> <strong class="text-cyan" id="arenaSecuredPrize">₹0</strong>
+              </div>
+            </div>
+            <div class="flex" style="gap:6px; flex-shrink:0;">
+              <div class="timer-wrap">
+                <svg viewBox="0 0 64 64"><circle class="timer-bg" cx="32" cy="32" r="27"></circle><circle class="timer-fg" id="timerRing" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="0"></circle></svg>
+                <div class="timer-text" id="timerText">30</div>
+              </div>
+              <button class="icon-btn" onclick="openPause()" title="Pause">⏸</button>
+            </div>
+          </div>
+          <div class="lifeline-bar" id="lifelineBar">
+            <button class="ll-btn" id="ll-fifty_fifty" onclick="useLifeline('fifty_fifty')">50:50</button>
+            <button class="ll-btn" id="ll-audience_poll" onclick="useLifeline('audience_poll')">📊 <span data-i18n="ll_poll">Poll</span></button>
+            <button class="ll-btn" id="ll-phone_friend" onclick="useLifeline('phone_friend')">📞 <span data-i18n="ll_phone">Phone</span></button>
+            <button class="ll-btn" id="ll-ask_expert" onclick="useLifeline('ask_expert')">🎓 <span data-i18n="ll_expert">Ask Expert</span></button>
+            <button class="ll-btn" id="ll-double_dip" onclick="useLifeline('double_dip')">2️⃣ <span data-i18n="ll_dip">2x Dip</span></button>
+          </div>
+        </div>
+        <div id="doubleDipBanner" class="pill-badge live mt-1" style="display:none; width:100%; justify-content:center;">Double Dip Active — 2 attempts allowed!</div>
+        <div class="question-box"><div class="question-text" id="arenaQuestionText">Loading question...</div></div>
+        <div class="options-grid" id="arenaOptionsGrid"></div>
+        <div id="arenaExplanation" class="glass blue mt-2" style="display:none;"><strong class="text-gold text-sm" id="expTitle">Explanation</strong><p class="text-xs mt-1" id="expText"></p></div>
+        <div class="flex-between mt-2">
+          <button class="btn btn-danger btn-sm" onclick="confirmQuitModal()">🚪 <span data-i18n="quit_take">Quit</span></button>
+          <div class="flex" style="gap:6px;">
+            <button class="btn btn-glass btn-sm" onclick="openMobileLadder()">💰 <span data-i18n="prize_ladder">Ladder</span></button>
+            <button class="btn btn-gold btn-sm" id="lockAnswerBtn" onclick="confirmLockModal()" disabled>🔒 <span data-i18n="lock_answer">Lock</span></button>
+          </div>
+        </div>
+      </div>
+      <aside class="glass ladder-sidebar" style="padding:12px;">
+        <h3 class="text-gold text-center mb-1" data-i18n="prize_ladder">PRIZE LADDER</h3>
+        <div class="ladder-list" id="arenaLadder"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PRIZE LADDER -->
+  <section id="screen-ladder-view" class="screen">
+    <div class="glass" style="max-width:440px; margin:0 auto;">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="prize_ladder">Prize Ladder</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="ladder-list" id="standaloneLadder"></div>
+    </div>
+  </section>
+
+  <!-- PAUSE -->
+  <section id="screen-pause" class="screen">
+    <div class="glass text-center" style="max-width:380px; margin:24px auto;">
+      <div style="font-size:2.4rem;">⏸️</div>
+      <h2 class="text-gold mt-1" data-i18n="paused">Game Paused</h2>
+      <p class="text-xs text-muted mb-2" data-i18n="paused_sub">Timer is stopped. Ready to return?</p>
+      <div class="grid" style="gap:8px;">
+        <button class="btn btn-gold" onclick="resumeFromPause()" data-i18n="resume">Resume Game</button>
+        <button class="btn btn-blue btn-sm" onclick="startSingleGame()" data-i18n="restart">Restart New Game</button>
+        <button class="btn btn-glass btn-sm" id="pauseQuitBtn" onclick="quitToDashboardFromPause()" data-i18n="quit_dashboard">Save & Return</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="screen-gameover" class="screen">
+    <div class="glass text-center" style="max-width:480px; margin:16px auto; padding:20px 16px;">
+      <div style="font-size:2.6rem;" id="goIcon">💔</div>
+      <h2 class="text-gold mt-1" id="goTitle">Game Over</h2>
+      <p class="text-muted text-xs" id="goReason"></p>
+      <div class="stat-box mt-2 mb-2"><div class="sl" data-i18n="final_prize">Final Virtual Prize</div><div class="sv" style="font-size:1.7rem;" id="goPrize">₹0</div></div>
+      <div id="goDetailBox" class="glass blue text-xs mb-2" style="text-align:left;"></div>
+      <div class="grid grid-2">
+        <button class="btn btn-gold" onclick="startSingleGame()" data-i18n="play_again">Play Again</button>
+        <button class="btn btn-glass" onclick="nav('dashboard')">🏠 Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WINNER -->
+  <section id="screen-winner" class="screen">
+    <div class="glass text-center" style="max-width:500px; margin:16px auto; padding:24px 18px; border-width:2px;">
+      <div style="font-size:3rem;">👑🎉</div>
+      <h1 class="title-gold" style="font-size:clamp(1.4rem,5vw,2.2rem);" data-i18n="crorepati_win">CROREPATI CHAMPION!</h1>
+      <p class="text-muted text-xs mt-1" data-i18n="win_sub">You answered all 16 questions up to ₹7 Crore!</p>
+      <div class="stat-box mt-2 mb-2"><div class="sl">Virtual Grand Prize</div><div class="sv" style="font-size:1.9rem;" id="winPrize">₹7,00,00,000</div></div>
+      <div class="grid grid-2">
+        <button class="btn btn-gold" onclick="startSingleGame()" data-i18n="play_again">Play Again</button>
+        <button class="btn btn-glass" onclick="nav('dashboard')">🏠 Home</button>
+        <button class="btn btn-blue" onclick="nav('leaderboard')" data-i18n="leaderboard">Leaderboard</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="screen-profile" class="screen">
+    <div class="glass" style="max-width:600px; margin:0 auto;">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="profile">Player Profile</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="grid grid-2 grid-2-stack mb-2">
+        <div><label class="field-label" data-i18n="display_name">Display Name</label><input type="text" id="profNameInput" maxlength="24"></div>
+        <div>
+          <label class="field-label" data-i18n="choose_avatar">Avatar / Photo</label>
+          <div class="flex mb-1" style="align-items:center; gap:10px; flex-wrap:wrap;">
+            <div id="profPhotoPreview" style="font-size:2.2rem;">👑</div>
+            <div class="flex" style="gap:6px; flex-wrap:wrap;">
+              <label class="btn btn-cyan btn-sm" style="cursor:pointer;">📷 Upload Photo<input type="file" id="profPhotoInput" accept="image/*" style="display:none;" onchange="handleProfilePhotoUpload(event)"></label>
+              <button type="button" class="btn btn-glass btn-sm" id="removePhotoBtn" onclick="removeProfilePhoto()" style="display:none;">Remove</button>
+            </div>
+          </div>
+          <div class="flex" style="flex-wrap:wrap; gap:5px;" id="profAvatarGrid"></div>
+        </div>
+      </div>
+      <button class="btn btn-gold btn-sm mb-2" onclick="saveProfileEdits()" data-i18n="save">Save Profile</button>
+      <div class="grid grid-3">
+        <div class="stat-box"><div class="sv" id="pStatLevel">1</div><div class="sl">Level</div></div>
+        <div class="stat-box"><div class="sv" id="pStatXp">0</div><div class="sl">XP</div></div>
+        <div class="stat-box"><div class="sv" id="pStatWins">0</div><div class="sl">Wins</div></div>
+        <div class="stat-box"><div class="sv" id="pStatCorrect">0</div><div class="sl">Correct</div></div>
+        <div class="stat-box"><div class="sv" id="pStatHighest">0</div><div class="sl">Highest Q</div></div>
+        <div class="stat-box"><div class="sv" id="pStatBestStreak">0</div><div class="sl">Best Streak</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="screen-history" class="screen">
+    <div class="glass">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="game_history">Game History</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Result</th><th>Correct</th><th>Prize</th><th>Time</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section id="screen-leaderboard" class="screen">
+    <div class="glass">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="leaderboard">Leaderboard</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setLbFilter('period','all',this)">All</button>
+        <button class="tab-btn" onclick="setLbFilter('period','daily',this)">Today</button>
+        <button class="tab-btn" onclick="setLbFilter('period','weekly',this)">Week</button>
+        <button class="tab-btn" onclick="setLbFilter('period','monthly',this)">Month</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Prize / Score</th><th>Correct</th><th>Time</th></tr></thead><tbody id="leaderboardBody"></tbody></table></div>
+    </div>
+  </section>
+  <!-- ACHIEVEMENTS -->
+  <section id="screen-achievements" class="screen">
+    <div class="glass">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="achievements">Achievements</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="grid grid-2 grid-2-stack" id="achievementsGrid"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS (Clean, compact, zero Backend Status box!) -->
+  <section id="screen-settings" class="screen">
+    <div class="glass" style="max-width:520px; margin:0 auto;">
+      <div class="flex-between mb-2"><h2 class="text-gold" data-i18n="settings">Settings</h2><button class="btn btn-glass btn-sm" onclick="nav('dashboard')" data-i18n="back">Back</button></div>
+      <div class="setting-row">
+        <div><strong class="text-sm">Language / भाषा</strong><div class="text-xs text-muted">UI & questions</div></div>
+        <select id="setLangSelect" style="width:128px;" onchange="setLanguage(this.value)"><option value="en">English</option><option value="hi">हिंदी</option></select>
+      </div>
+      <div class="setting-row">
+        <div><strong class="text-sm">Background Music</strong><div class="text-xs text-muted">Studio ambient loop</div></div>
+        <input type="checkbox" id="setMusicToggle" class="switch-chk" onchange="updateAudioSetting()">
+      </div>
+      <div class="setting-row">
+        <div><strong class="text-sm">Sound Effects</strong><div class="text-xs text-muted">Lock, correct, wrong & timer</div></div>
+        <input type="checkbox" id="setSfxToggle" class="switch-chk" onchange="updateAudioSetting()">
+      </div>
+      <div class="setting-row">
+        <div><strong class="text-sm">Host Voice / होस्ट आवाज़</strong><div class="text-xs text-muted">KBC host announcements (HI & EN)</div></div>
+        <input type="checkbox" id="setVoiceToggle" class="switch-chk" onchange="updateAudioSetting()">
+      </div>
+      <div class="setting-row">
+        <div><strong class="text-sm">Read Questions Aloud</strong><div class="text-xs text-muted">Uses phone voice (off by default)</div></div>
+        <input type="checkbox" id="setReadQToggle" class="switch-chk" onchange="updateAudioSetting()">
+      </div>
+      <div style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+        <label class="field-label">Volume: <span id="setVolLabel">70%</span></label>
+        <input type="range" id="setVolRange" min="0" max="100" value="70" oninput="updateAudioSetting()" style="width:100%;">
+      </div>
+      <div class="setting-row">
+        <div><strong class="text-sm">Reduced Motion</strong><div class="text-xs text-muted">Lighter animations for phones</div></div>
+        <input type="checkbox" id="setMotionToggle" class="switch-chk" onchange="updateMotionSetting()">
+      </div>
+      <div class="mt-2 text-right">
+        <button class="btn btn-danger btn-sm" onclick="confirmResetLocalData()">Reset Local Progress</button>
+      </div>
+    </div>
+  </section>
+  <footer class="kbc-footer"><span class="credit-label">Designed By </span><span class="credit-name">Ajay Renu Garg</span></footer>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-card">
+    <div class="flex-between mb-2"><h3 class="text-gold" id="modalTitle">Modal</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div id="modalBody"></div>
+    <div class="flex mt-2" style="justify-content:flex-end;" id="modalFooter"></div>
+  </div>
+</div>
+<div id="toastContainer"></div>
+
+<script>
+// Server configuration (set your live URLs here; zero service_role keys!)
+const APP_CONFIG = {
+  SUPABASE_URL: 'https://oavxjsmdostkpgyhufqu.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Vhq3jLaMx_egp38e9B3HyQ_qTMwKcf-',
+  CLOUDFLARE_WORKER_API_URL: 'https://kaun-banega-crorepati-api.grohit8128.workers.dev',
+};
+const IS_LIVE_BACKEND =
+  APP_CONFIG.SUPABASE_URL && !APP_CONFIG.SUPABASE_URL.includes('YOUR_') &&
+  APP_CONFIG.SUPABASE_ANON_KEY && !APP_CONFIG.SUPABASE_ANON_KEY.includes('YOUR_') &&
+  APP_CONFIG.CLOUDFLARE_WORKER_API_URL && !APP_CONFIG.CLOUDFLARE_WORKER_API_URL.includes('YOUR_');
+
+const CATEGORIES = [
+  {slug:'general-knowledge', en:'General Knowledge', hi:'सामान्य ज्ञान', icon:'🌍'},
+  {slug:'indian-history', en:'Indian History', hi:'भारतीय इतिहास', icon:'🏛️'},
+  {slug:'world-history', en:'World History', hi:'विश्व इतिहास', icon:'📜'},
+  {slug:'geography', en:'Geography', hi:'भूगोल', icon:'🗺️'},
+  {slug:'indian-constitution', en:'Constitution & Civics', hi:'संविधान एवं नागरिक शास्त्र', icon:'⚖️'},
+  {slug:'science', en:'Science', hi:'विज्ञान', icon:'🔬'},
+  {slug:'technology', en:'Technology', hi:'प्रौद्योगिकी', icon:'⚙️'},
+  {slug:'computer-knowledge', en:'Computer', hi:'कंप्यूटर', icon:'💻'},
+  {slug:'artificial-intelligence', en:'AI', hi:'कृत्रिम बुद्धिमत्ता', icon:'🤖'},
+  {slug:'sports', en:'Sports', hi:'खेल', icon:'🏅'},
+  {slug:'cricket', en:'Cricket', hi:'क्रिकेट', icon:'🏏'},
+  {slug:'bollywood', en:'Bollywood', hi:'बॉलीवुड', icon:'🎬'},
+  {slug:'indian-cinema', en:'Indian Cinema', hi:'भारतीय सिनेमा', icon:'🎞️'},
+  {slug:'world-cinema', en:'World Cinema', hi:'विश्व सिनेमा', icon:'🍿'},
+  {slug:'business', en:'Business', hi:'व्यापार', icon:'💼'},
+  {slug:'economics', en:'Economics', hi:'अर्थशास्त्र', icon:'📈'},
+  {slug:'mathematics', en:'Mathematics', hi:'गणित', icon:'➗'},
+  {slug:'literature', en:'Literature', hi:'साहित्य', icon:'📚'},
+  {slug:'indian-culture', en:'Indian Culture', hi:'भारतीय संस्कृति', icon:'🪔'},
+  {slug:'world-knowledge', en:'World Knowledge', hi:'विश्व ज्ञान', icon:'🌐'},
+  {slug:'nature-wildlife', en:'Nature & Wildlife', hi:'प्रकृति और वन्यजीव', icon:'🌿'},
+  {slug:'space-astronomy', en:'Space', hi:'अंतरिक्ष', icon:'🚀'},
+  {slug:'famous-personalities', en:'Personalities', hi:'प्रसिद्ध व्यक्तित्व', icon:'🌟'},
+  {slug:'current-affairs', en:'Current Affairs', hi:'समसामयिकी', icon:'📰'},
+  {slug:'logical-reasoning', en:'Reasoning', hi:'तार्किक क्षमता', icon:'🧩'},
+];
+const ACHIEVEMENTS_DEF = [
+  {code:'first_game', icon:'🎯', xp:100, en:['First Game','Complete your first quiz game.'], hi:['पहला खेल','अपना पहला क्विज़ खेल पूरा करें।']},
+  {code:'first_victory', icon:'🏆', xp:500, en:['First Victory','Win a full 16-question match.'], hi:['पहली जीत','पूरे 16 प्रश्नों का मैच जीतें।']},
+  {code:'knowledge_explorer', icon:'🧭', xp:200, en:['Knowledge Explorer','Play across 5 categories.'], hi:['ज्ञान अन्वेषक','5 विभिन्न श्रेणियों में खेलें।']},
+  {code:'quiz_master', icon:'🎓', xp:400, en:['Quiz Master','Answer 100 questions correctly.'], hi:['क्विज़ मास्टर','100 सही उत्तर दें।']},
+  {code:'perfect_five', icon:'⭐', xp:150, en:['Perfect Five','Reach Safe Checkpoint 1 (Q5).'], hi:['परफेक्ट फाइव','पहला सुरक्षित पड़ाव (Q5) पार करें।']},
+  {code:'perfect_ten', icon:'💎', xp:300, en:['Perfect Ten','Reach Safe Checkpoint 2 (Q10).'], hi:['परफेक्ट टेन','दूसरा सुरक्षित पड़ाव (Q10) पार करें।']},
+  {code:'crorepati_champion', icon:'👑', xp:1000, en:['Crorepati Champion','Conquer Q16 for ₹7,00,00,000.'], hi:['करोड़पति चैंपियन','प्रश्न 16 जीतकर ₹7,00,00,000 पाएं।']},
+  {code:'hundred_games', icon:'🔥', xp:800, en:['100 Games Played','Play 100 quiz sessions.'], hi:['100 खेल पूर्ण','100 क्विज़ सत्र खेलें।']},
+];
+const AVATARS = ['👑','🦁','🚀','🎓','⚡','💎','🐯','🌟','🧠','🎯'];
+const SAMPLE_QUESTION_BANK = [{"id": "QC001", "cat": "general-knowledge", "diff": "EASY", "q": {"en": "What is the capital of India?", "hi": "भारत की राजधानी क्या है?"}, "opts": {"en": {"A": "Mumbai", "B": "New Delhi", "C": "Kolkata", "D": "Chennai"}, "hi": {"A": "मुंबई", "B": "नई दिल्ली", "C": "कोलकाता", "D": "चेन्नई"}}, "ans": "B", "exp": {"en": "New Delhi has been the capital of India since 1931.", "hi": "नई दिल्ली 1931 से भारत की राजधानी है।"}, "status": "verified", "active": true}, {"id": "QC002", "cat": "space-astronomy", "diff": "EASY", "q": {"en": "Which planet is known as the Red Planet?", "hi": "किस ग्रह को लाल ग्रह कहा जाता है?"}, "opts": {"en": {"A": "Venus", "B": "Mars", "C": "Jupiter", "D": "Mercury"}, "hi": {"A": "शुक्र", "B": "मंगल", "C": "बृहस्पति", "D": "बुध"}}, "ans": "B", "exp": {"en": "Iron oxide dust on Mars gives it a reddish appearance.", "hi": "मंगल की सतह पर आयरन ऑक्साइड के कारण यह लाल दिखता है।"}, "status": "verified", "active": true}, {"id": "QC003", "cat": "science", "diff": "EASY", "q": {"en": "Which gas do plants absorb during photosynthesis?", "hi": "प्रकाश संश्लेषण में पौधे कौन सी गैस अवशोषित करते हैं?"}, "opts": {"en": {"A": "Oxygen", "B": "Nitrogen", "C": "Carbon Dioxide", "D": "Hydrogen"}, "hi": {"A": "ऑक्सीजन", "B": "नाइट्रोजन", "C": "कार्बन डाइऑक्साइड", "D": "हाइड्रोजन"}}, "ans": "C", "exp": {"en": "Plants use carbon dioxide and sunlight to produce food.", "hi": "पौधे भोजन बनाने के लिए कार्बन डाइऑक्साइड और सूर्य के प्रकाश का उपयोग करते हैं।"}, "status": "verified", "active": true}, {"id": "QC004", "cat": "indian-history", "diff": "EASY", "q": {"en": "Who is known as the Father of the Indian Constitution?", "hi": "भारतीय संविधान के जनक किसे कहा जाता है?"}, "opts": {"en": {"A": "Mahatma Gandhi", "B": "Dr. B. R. Ambedkar", "C": "Jawaharlal Nehru", "D": "Sardar Patel"}, "hi": {"A": "महात्मा गांधी", "B": "डॉ. बी. आर. अंबेडकर", "C": "जवाहरलाल नेहरू", "D": "सरदार पटेल"}}, "ans": "B", "exp": {"en": "Dr. B. R. Ambedkar chaired the Drafting Committee of the Constitution.", "hi": "डॉ. बी. आर. अंबेडकर संविधान प्रारूप समिति के अध्यक्ष थे।"}, "status": "verified", "active": true}, {"id": "QC005", "cat": "geography", "diff": "EASY", "q": {"en": "Which is the largest ocean on Earth?", "hi": "पृथ्वी का सबसे बड़ा महासागर कौन सा है?"}, "opts": {"en": {"A": "Atlantic", "B": "Indian", "C": "Arctic", "D": "Pacific"}, "hi": {"A": "अटलांटिक", "B": "हिंद", "C": "आर्कटिक", "D": "प्रशांत"}}, "ans": "D", "exp": {"en": "The Pacific Ocean covers about one-third of Earth's surface.", "hi": "प्रशांत महासागर पृथ्वी की लगभग एक-तिहाई सतह को ढकता है।"}, "status": "verified", "active": true}, {"id": "QC006", "cat": "cricket", "diff": "EASY", "q": {"en": "How many players are on the field for one cricket team?", "hi": "क्रिकेट में एक टीम के कितने खिलाड़ी मैदान पर होते हैं?"}, "opts": {"en": {"A": "9", "B": "10", "C": "11", "D": "12"}, "hi": {"A": "9", "B": "10", "C": "11", "D": "12"}}, "ans": "C", "exp": {"en": "Each cricket team fields 11 players during a match.", "hi": "क्रिकेट मैच में प्रत्येक टीम के 11 खिलाड़ी खेलते हैं।"}, "status": "verified", "active": true}, {"id": "QC007", "cat": "mathematics", "diff": "EASY", "q": {"en": "What is 15 × 6?", "hi": "15 × 6 कितना होता है?"}, "opts": {"en": {"A": "80", "B": "85", "C": "90", "D": "95"}, "hi": {"A": "80", "B": "85", "C": "90", "D": "95"}}, "ans": "C", "exp": {"en": "15 multiplied by 6 equals 90.", "hi": "15 को 6 से गुणा करने पर 90 आता है।"}, "status": "verified", "active": true}, {"id": "QC008", "cat": "nature-wildlife", "diff": "EASY", "q": {"en": "What is the national animal of India?", "hi": "भारत का राष्ट्रीय पशु क्या है?"}, "opts": {"en": {"A": "Lion", "B": "Bengal Tiger", "C": "Elephant", "D": "Peacock"}, "hi": {"A": "शेर", "B": "बंगाल टाइगर", "C": "हाथी", "D": "मोर"}}, "ans": "B", "exp": {"en": "The Royal Bengal Tiger was declared India's national animal in 1973.", "hi": "1973 में बंगाल टाइगर को भारत का राष्ट्रीय पशु घोषित किया गया।"}, "status": "verified", "active": true}, {"id": "QC009", "cat": "computer-knowledge", "diff": "EASY", "q": {"en": "What does CPU stand for?", "hi": "CPU का पूर्ण रूप क्या है?"}, "opts": {"en": {"A": "Central Process Unit", "B": "Central Processing Unit", "C": "Computer Personal Unit", "D": "Control Processing Utility"}, "hi": {"A": "सेंट्रल प्रोसेस यूनिट", "B": "सेंट्रल प्रोसेसिंग यूनिट", "C": "कंप्यूटर पर्सनल यूनिट", "D": "कंट्रोल प्रोसेसिंग यूटिलिटी"}}, "ans": "B", "exp": {"en": "The CPU is the primary processor that executes instructions.", "hi": "CPU कंप्यूटर का मुख्य प्रोसेसर है जो निर्देशों को निष्पादित करता है।"}, "status": "verified", "active": true}, {"id": "QC010", "cat": "bollywood", "diff": "EASY", "q": {"en": "Which film won the Oscar for Best Original Song for 'Naatu Naatu'?", "hi": "'नाटू नाटू' के लिए किस फिल्म ने ऑस्कर जीता?"}, "opts": {"en": {"A": "Baahubali 2", "B": "RRR", "C": "KGF 2", "D": "Lagaan"}, "hi": {"A": "बाहुबली 2", "B": "आरआरआर", "C": "केजीएफ 2", "D": "लगान"}}, "ans": "B", "exp": {"en": "RRR won the 2023 Academy Award for Best Original Song.", "hi": "आरआरआर ने 2023 में सर्वश्रेष्ठ मूल गीत का ऑस्कर जीता।"}, "status": "verified", "active": true}, {"id": "QC011", "cat": "indian-culture", "diff": "EASY", "q": {"en": "Which festival is famously known as the Festival of Lights?", "hi": "कौन सा त्योहार दीपों के पर्व के रूप में जाना जाता है?"}, "opts": {"en": {"A": "Holi", "B": "Diwali", "C": "Eid", "D": "Baisakhi"}, "hi": {"A": "होली", "B": "दिवाली", "C": "ईद", "D": "बैसाखी"}}, "ans": "B", "exp": {"en": "Diwali celebrates the triumph of light over darkness.", "hi": "दिवाली अंधकार पर प्रकाश की विजय का प्रतीक है।"}, "status": "verified", "active": true}, {"id": "QC012", "cat": "geography", "diff": "EASY", "q": {"en": "Which river is the longest flowing through India?", "hi": "भारत में बहने वाली सबसे लंबी नदी कौन सी है?"}, "opts": {"en": {"A": "Yamuna", "B": "Ganga", "C": "Godavari", "D": "Narmada"}, "hi": {"A": "यमुना", "B": "गंगा", "C": "गोदावरी", "D": "नर्मदा"}}, "ans": "B", "exp": {"en": "The Ganga spans about 2,525 km across northern India.", "hi": "गंगा नदी लगभग 2,525 किमी लंबी है।"}, "status": "verified", "active": true}, {"id": "QC013", "cat": "science", "diff": "EASY", "q": {"en": "What is the chemical symbol for Water?", "hi": "जल का रासायनिक सूत्र क्या है?"}, "opts": {"en": {"A": "O2", "B": "CO2", "C": "H2O", "D": "NaCl"}, "hi": {"A": "O2", "B": "CO2", "C": "H2O", "D": "NaCl"}}, "ans": "C", "exp": {"en": "Water consists of two hydrogen atoms and one oxygen atom.", "hi": "जल दो हाइड्रोजन और एक ऑक्सीजन परमाणु से बनता है।"}, "status": "verified", "active": true}, {"id": "QC014", "cat": "world-knowledge", "diff": "EASY", "q": {"en": "Which country is famous for the Eiffel Tower?", "hi": "एफिल टॉवर किस देश में स्थित है?"}, "opts": {"en": {"A": "Italy", "B": "Germany", "C": "France", "D": "Spain"}, "hi": {"A": "इटली", "B": "जर्मनी", "C": "फ्रांस", "D": "स्पेन"}}, "ans": "C", "exp": {"en": "The Eiffel Tower stands in Paris, France.", "hi": "एफिल टॉवर पेरिस, फ्रांस में स्थित है।"}, "status": "verified", "active": true}, {"id": "QC015", "cat": "sports", "diff": "EASY", "q": {"en": "How many rings are there on the Olympic flag?", "hi": "ओलंपिक ध्वज में कितने छल्ले होते हैं?"}, "opts": {"en": {"A": "4", "B": "5", "C": "6", "D": "7"}, "hi": {"A": "4", "B": "5", "C": "6", "D": "7"}}, "ans": "B", "exp": {"en": "Five interlocking rings represent the five inhabited continents.", "hi": "पाँच आपस में जुड़े छल्ले पाँच महाद्वीपों का प्रतिनिधित्व करते हैं।"}, "status": "verified", "active": true}, {"id": "QC016", "cat": "indian-history", "diff": "EASY", "q": {"en": "In which year did India gain independence?", "hi": "भारत को किस वर्ष स्वतंत्रता मिली?"}, "opts": {"en": {"A": "1945", "B": "1946", "C": "1947", "D": "1950"}, "hi": {"A": "1945", "B": "1946", "C": "1947", "D": "1950"}}, "ans": "C", "exp": {"en": "India became independent on 15 August 1947.", "hi": "भारत 15 अगस्त 1947 को स्वतंत्र हुआ।"}, "status": "verified", "active": true}, {"id": "QC017", "cat": "space-astronomy", "diff": "EASY", "q": {"en": "What is the closest star to Earth?", "hi": "पृथ्वी के सबसे निकट का तारा कौन सा है?"}, "opts": {"en": {"A": "Alpha Centauri", "B": "Sirius", "C": "The Sun", "D": "Polaris"}, "hi": {"A": "अल्फा सेंटॉरी", "B": "सिरियस", "C": "सूर्य", "D": "ध्रुव तारा"}}, "ans": "C", "exp": {"en": "The Sun is the star at the center of our solar system.", "hi": "सूर्य हमारे सौरमंडल के केंद्र में स्थित तारा है।"}, "status": "verified", "active": true}, {"id": "QC018", "cat": "general-knowledge", "diff": "EASY", "q": {"en": "How many days are there in a leap year?", "hi": "लीप वर्ष में कितने दिन होते हैं?"}, "opts": {"en": {"A": "364", "B": "365", "C": "366", "D": "367"}, "hi": {"A": "364", "B": "365", "C": "366", "D": "367"}}, "ans": "C", "exp": {"en": "A leap year adds February 29, totaling 366 days.", "hi": "लीप वर्ष में 29 फरवरी जुड़ने से 366 दिन होते हैं।"}, "status": "verified", "active": true}, {"id": "QC019", "cat": "literature", "diff": "EASY", "q": {"en": "Who wrote India's national anthem 'Jana Gana Mana'?", "hi": "भारत का राष्ट्रगान 'जन गण मन' किसने लिखा?"}, "opts": {"en": {"A": "Bankim Chandra Chatterjee", "B": "Rabindranath Tagore", "C": "Sarojini Naidu", "D": "Premchand"}, "hi": {"A": "बंकिम चंद्र चटर्जी", "B": "रवींद्रनाथ टैगोर", "C": "सरोजिनी नायडू", "D": "प्रेमचंद"}}, "ans": "B", "exp": {"en": "Rabindranath Tagore composed 'Jana Gana Mana' in Bengali.", "hi": "रवींद्रनाथ टैगोर ने बांग्ला में 'जन गण मन' की रचना की।"}, "status": "verified", "active": true}, {"id": "QC020", "cat": "mathematics", "diff": "EASY", "q": {"en": "How many sides does a hexagon have?", "hi": "षट्भुज में कितनी भुजाएँ होती हैं?"}, "opts": {"en": {"A": "5", "B": "6", "C": "7", "D": "8"}, "hi": {"A": "5", "B": "6", "C": "7", "D": "8"}}, "ans": "B", "exp": {"en": "A hexagon is a polygon with six sides.", "hi": "षट्भुज छह भुजाओं वाला बहुभुज है।"}, "status": "verified", "active": true}, {"id": "QC021", "cat": "nature-wildlife", "diff": "EASY", "q": {"en": "Which is the fastest land animal?", "hi": "जमीन पर सबसे तेज़ दौड़ने वाला जानवर कौन सा है?"}, "opts": {"en": {"A": "Lion", "B": "Horse", "C": "Cheetah", "D": "Leopard"}, "hi": {"A": "शेर", "B": "घोड़ा", "C": "चीता", "D": "तेंदुआ"}}, "ans": "C", "exp": {"en": "Cheetahs can reach speeds over 100 km/h in short bursts.", "hi": "चीता 100 किमी/घंटा से अधिक की गति पकड़ सकता है।"}, "status": "verified", "active": true}, {"id": "QC022", "cat": "technology", "diff": "EASY", "q": {"en": "Which company developed the Android operating system?", "hi": "एंड्रॉइड ऑपरेटिंग सिस्टम किस कंपनी ने विकसित किया?"}, "opts": {"en": {"A": "Apple", "B": "Microsoft", "C": "Google", "D": "IBM"}, "hi": {"A": "एप्पल", "B": "माइक्रोसॉफ्ट", "C": "गूगल", "D": "आईबीएम"}}, "ans": "C", "exp": {"en": "Google acquired Android Inc. in 2005 and leads its development.", "hi": "गूगल ने 2005 में एंड्रॉइड का अधिग्रहण किया।"}, "status": "verified", "active": true}, {"id": "QC023", "cat": "geography", "diff": "EASY", "q": {"en": "Which desert is the largest hot desert in the world?", "hi": "विश्व का सबसे बड़ा गर्म मरुस्थल कौन सा है?"}, "opts": {"en": {"A": "Thar", "B": "Gobi", "C": "Sahara", "D": "Kalahari"}, "hi": {"A": "थार", "B": "गोबी", "C": "सहारा", "D": "कालाहारी"}}, "ans": "C", "exp": {"en": "The Sahara Desert spans much of North Africa.", "hi": "सहारा मरुस्थल उत्तरी अफ्रीका के बड़े हिस्से में फैला है।"}, "status": "verified", "active": true}, {"id": "QC024", "cat": "indian-constitution", "diff": "EASY", "q": {"en": "Which color is at the top of the Indian National Flag?", "hi": "भारत के राष्ट्रीय ध्वज में सबसे ऊपर कौन सा रंग होता है?"}, "opts": {"en": {"A": "White", "B": "Green", "C": "Saffron", "D": "Blue"}, "hi": {"A": "सफेद", "B": "हरा", "C": "केसरिया", "D": "नीला"}}, "ans": "C", "exp": {"en": "Saffron represents courage and sacrifice.", "hi": "केसरिया रंग साहस और बलिदान का प्रतीक है।"}, "status": "verified", "active": true}, {"id": "QC025", "cat": "science", "diff": "EASY", "q": {"en": "Which organ pumps blood throughout the human body?", "hi": "मानव शरीर में कौन सा अंग रक्त पंप करता है?"}, "opts": {"en": {"A": "Lungs", "B": "Liver", "C": "Heart", "D": "Kidney"}, "hi": {"A": "फेफड़े", "B": "यकृत", "C": "हृदय", "D": "गुर्दा"}}, "ans": "C", "exp": {"en": "The heart is a muscular organ that circulates blood.", "hi": "हृदय पूरे शरीर में रक्त का संचार करता है।"}, "status": "verified", "active": true}, {"id": "QC026", "cat": "cricket", "diff": "EASY", "q": {"en": "In cricket, what is it called when a bowler takes 3 wickets on 3 consecutive balls?", "hi": "क्रिकेट में लगातार 3 गेंदों पर 3 विकेट लेने को क्या कहते हैं?"}, "opts": {"en": {"A": "Yorker", "B": "Hat-trick", "C": "Maiden", "D": "Googly"}, "hi": {"A": "यॉर्कर", "B": "हैट-ट्रिक", "C": "मेडन", "D": "गुगली"}}, "ans": "B", "exp": {"en": "Taking three wickets in three consecutive deliveries is a hat-trick.", "hi": "लगातार तीन गेंदों पर तीन विकेट लेना हैट-ट्रिक कहलाता है।"}, "status": "verified", "active": true}, {"id": "QC027", "cat": "world-knowledge", "diff": "EASY", "q": {"en": "What is the currency of Japan?", "hi": "जापान की मुद्रा क्या है?"}, "opts": {"en": {"A": "Yuan", "B": "Won", "C": "Yen", "D": "Dollar"}, "hi": {"A": "युआन", "B": "वोन", "C": "येन", "D": "डॉलर"}}, "ans": "C", "exp": {"en": "Japan uses the Japanese Yen (JPY).", "hi": "जापान की आधिकारिक मुद्रा येन है।"}, "status": "verified", "active": true}, {"id": "QC028", "cat": "business", "diff": "EASY", "q": {"en": "Which Indian city is known as the 'Silicon Valley of India'?", "hi": "किस भारतीय शहर को 'भारत की सिलिकॉन वैली' कहा जाता है?"}, "opts": {"en": {"A": "Pune", "B": "Hyderabad", "C": "Bengaluru", "D": "Noida"}, "hi": {"A": "पुणे", "B": "हैदराबाद", "C": "बेंगलुरु", "D": "नोएडा"}}, "ans": "C", "exp": {"en": "Bengaluru is India's leading hub for IT and startups.", "hi": "बेंगलुरु भारत का प्रमुख आईटी और स्टार्टअप केंद्र है।"}, "status": "verified", "active": true}, {"id": "QC029", "cat": "artificial-intelligence", "diff": "EASY", "q": {"en": "What does AI stand for?", "hi": "AI का पूर्ण रूप क्या है?"}, "opts": {"en": {"A": "Automated Input", "B": "Artificial Intelligence", "C": "Advanced Internet", "D": "Applied Information"}, "hi": {"A": "ऑटोमेटेड इनपुट", "B": "आर्टिफिशियल इंटेलिजेंस", "C": "एडवांस्ड इंटरनेट", "D": "अप्लाइड इन्फॉर्मेशन"}}, "ans": "B", "exp": {"en": "AI refers to machines simulating human intelligence.", "hi": "AI का अर्थ कृत्रिम बुद्धिमत्ता है।"}, "status": "verified", "active": true}, {"id": "QC030", "cat": "logical-reasoning", "diff": "EASY", "q": {"en": "Complete the sequence: 2, 4, 8, 16, ?", "hi": "श्रृंखला पूरी करें: 2, 4, 8, 16, ?"}, "opts": {"en": {"A": "24", "B": "30", "C": "32", "D": "36"}, "hi": {"A": "24", "B": "30", "C": "32", "D": "36"}}, "ans": "C", "exp": {"en": "Each term doubles the previous number.", "hi": "प्रत्येक संख्या पिछली संख्या की दोगुनी है।"}, "status": "verified", "active": true}, {"id": "QC031", "cat": "indian-cinema", "diff": "EASY", "q": {"en": "Who directed the iconic film 'Sholay' (1975)?", "hi": "प्रसिद्ध फिल्म 'शोले' (1975) के निर्देशक कौन थे?"}, "opts": {"en": {"A": "Yash Chopra", "B": "Ramesh Sippy", "C": "Subhash Ghai", "D": "Raj Kapoor"}, "hi": {"A": "यश चोपड़ा", "B": "रमेश सिप्पी", "C": "सुभाष घई", "D": "राज कपूर"}}, "ans": "B", "exp": {"en": "Ramesh Sippy directed 'Sholay'.", "hi": "रमेश सिप्पी ने 'शोले' का निर्देशन किया था।"}, "status": "verified", "active": true}, {"id": "QC032", "cat": "famous-personalities", "diff": "EASY", "q": {"en": "Who was the first woman Prime Minister of India?", "hi": "भारत की प्रथम महिला प्रधानमंत्री कौन थीं?"}, "opts": {"en": {"A": "Pratibha Patil", "B": "Indira Gandhi", "C": "Sarojini Naidu", "D": "Sushma Swaraj"}, "hi": {"A": "प्रतिभा पाटिल", "B": "इंदिरा गांधी", "C": "सरोजिनी नायडू", "D": "सुषमा स्वराज"}}, "ans": "B", "exp": {"en": "Indira Gandhi served as PM from 1966 to 1977 and 1980 to 1984.", "hi": "इंदिरा गांधी भारत की पहली महिला प्रधानमंत्री थीं।"}, "status": "verified", "active": true}, {"id": "QC033", "cat": "science", "diff": "EASY", "q": {"en": "Which vitamin is primarily produced by human skin in sunlight?", "hi": "सूर्य के प्रकाश में त्वचा में मुख्य रूप से कौन सा विटामिन बनता है?"}, "opts": {"en": {"A": "Vitamin A", "B": "Vitamin B12", "C": "Vitamin C", "D": "Vitamin D"}, "hi": {"A": "विटामिन A", "B": "विटामिन B12", "C": "विटामिन C", "D": "विटामिन D"}}, "ans": "D", "exp": {"en": "UVB rays help synthesize Vitamin D in the skin.", "hi": "सूर्य की किरणें त्वचा में विटामिन D के निर्माण में मदद करती हैं।"}, "status": "verified", "active": true}, {"id": "QC034", "cat": "economics", "diff": "EASY", "q": {"en": "Which institution is the central bank of India?", "hi": "भारत का केंद्रीय बैंक कौन सा है?"}, "opts": {"en": {"A": "SBI", "B": "RBI", "C": "SEBI", "D": "NABARD"}, "hi": {"A": "एसबीआई", "B": "आरबीआई", "C": "सेबी", "D": "नाबार्ड"}}, "ans": "B", "exp": {"en": "The Reserve Bank of India regulates monetary policy and banking.", "hi": "भारतीय रिज़र्व बैंक (RBI) देश का केंद्रीय बैंक है।"}, "status": "verified", "active": true}, {"id": "QC035", "cat": "general-knowledge", "diff": "EASY", "q": {"en": "How many continents are there on Earth?", "hi": "पृथ्वी पर कितने महाद्वीप हैं?"}, "opts": {"en": {"A": "5", "B": "6", "C": "7", "D": "8"}, "hi": {"A": "5", "B": "6", "C": "7", "D": "8"}}, "ans": "C", "exp": {"en": "Earth has seven widely recognized continents.", "hi": "पृथ्वी पर सात महाद्वीप हैं।"}, "status": "verified", "active": true}, {"id": "QC036", "cat": "indian-history", "diff": "MEDIUM", "q": {"en": "Who founded the Maurya Empire?", "hi": "मौर्य साम्राज्य की स्थापना किसने की थी?"}, "opts": {"en": {"A": "Ashoka", "B": "Bindusara", "C": "Chandragupta Maurya", "D": "Samudragupta"}, "hi": {"A": "अशोक", "B": "बिंदुसार", "C": "चंद्रगुप्त मौर्य", "D": "समुद्रगुप्त"}}, "ans": "C", "exp": {"en": "Chandragupta Maurya founded the empire around 322 BCE with Chanakya's guidance.", "hi": "चंद्रगुप्त मौर्य ने चाणक्य के मार्गदर्शन में मौर्य साम्राज्य की स्थापना की।"}, "status": "verified", "active": true}, {"id": "QC037", "cat": "science", "diff": "MEDIUM", "q": {"en": "What is the hardest naturally occurring substance on Earth?", "hi": "पृथ्वी पर प्राकृतिक रूप से पाया जाने वाला सबसे कठोर पदार्थ क्या है?"}, "opts": {"en": {"A": "Iron", "B": "Quartz", "C": "Diamond", "D": "Graphite"}, "hi": {"A": "लोहा", "B": "क्वार्ट्ज", "C": "हीरा", "D": "ग्रेफाइट"}}, "ans": "C", "exp": {"en": "Diamond scores 10 on the Mohs hardness scale.", "hi": "मोह्स स्केल पर हीरे की कठोरता 10 है।"}, "status": "verified", "active": true}, {"id": "QC038", "cat": "geography", "diff": "MEDIUM", "q": {"en": "Which country is known as the Land of the Rising Sun?", "hi": "उगते सूरज का देश किसे कहा जाता है?"}, "opts": {"en": {"A": "China", "B": "Thailand", "C": "Japan", "D": "South Korea"}, "hi": {"A": "चीन", "B": "थाईलैंड", "C": "जापान", "D": "दक्षिण कोरिया"}}, "ans": "C", "exp": {"en": "Japan's name means 'origin of the sun'.", "hi": "जापान के नाम का अर्थ ही 'सूर्य का उद्गम' है।"}, "status": "verified", "active": true}, {"id": "QC039", "cat": "indian-constitution", "diff": "MEDIUM", "q": {"en": "How many fundamental rights are currently guaranteed by the Indian Constitution?", "hi": "भारतीय संविधान में वर्तमान में कितने मौलिक अधिकार हैं?"}, "opts": {"en": {"A": "5", "B": "6", "C": "7", "D": "8"}, "hi": {"A": "5", "B": "6", "C": "7", "D": "8"}}, "ans": "B", "exp": {"en": "There are 6 Fundamental Rights after the Right to Property was removed in 1978.", "hi": "संपत्ति के अधिकार के हटने के बाद वर्तमान में 6 मौलिक अधिकार हैं।"}, "status": "verified", "active": true}, {"id": "QC040", "cat": "space-astronomy", "diff": "MEDIUM", "q": {"en": "What is the name of India's lunar south-pole landing mission in 2023?", "hi": "2023 में चंद्रमा के दक्षिणी ध्रुव पर उतरने वाला भारत का मिशन कौन सा था?"}, "opts": {"en": {"A": "Chandrayaan-1", "B": "Chandrayaan-2", "C": "Chandrayaan-3", "D": "Mangalyaan"}, "hi": {"A": "चंद्रयान-1", "B": "चंद्रयान-2", "C": "चंद्रयान-3", "D": "मंगलयान"}}, "ans": "C", "exp": {"en": "Chandrayaan-3 landed near the lunar south pole on 23 August 2023.", "hi": "चंद्रयान-3, 23 अगस्त 2023 को चंद्रमा के दक्षिणी ध्रुव के पास उतरा।"}, "status": "verified", "active": true}, {"id": "QC041", "cat": "computer-knowledge", "diff": "MEDIUM", "q": {"en": "Which shortcut key is used to undo the last action in most desktop apps?", "hi": "अधिकांश कंप्यूटर ऐप्स में पिछला कार्य पूर्ववत (Undo) करने की शॉर्टकट कुंजी क्या है?"}, "opts": {"en": {"A": "Ctrl + Y", "B": "Ctrl + Z", "C": "Ctrl + U", "D": "Ctrl + X"}, "hi": {"A": "Ctrl + Y", "B": "Ctrl + Z", "C": "Ctrl + U", "D": "Ctrl + X"}}, "ans": "B", "exp": {"en": "Ctrl+Z (Cmd+Z on Mac) reverses the most recent change.", "hi": "Ctrl+Z पिछली क्रिया को पूर्ववत करता है।"}, "status": "verified", "active": true}, {"id": "QC042", "cat": "world-history", "diff": "MEDIUM", "q": {"en": "In which year did World War II end?", "hi": "द्वितीय विश्व युद्ध किस वर्ष समाप्त हुआ?"}, "opts": {"en": {"A": "1942", "B": "1944", "C": "1945", "D": "1947"}, "hi": {"A": "1942", "B": "1944", "C": "1945", "D": "1947"}}, "ans": "C", "exp": {"en": "World War II ended in September 1945.", "hi": "द्वितीय विश्व युद्ध 1945 में समाप्त हुआ।"}, "status": "verified", "active": true}, {"id": "QC043", "cat": "cricket", "diff": "MEDIUM", "q": {"en": "Who holds the record for the highest individual score in Men's ODI cricket?", "hi": "पुरुष वनडे क्रिकेट में सर्वोच्च व्यक्तिगत स्कोर का रिकॉर्ड किसके नाम है?"}, "opts": {"en": {"A": "Virat Kohli", "B": "Sachin Tendulkar", "C": "Rohit Sharma", "D": "Chris Gayle"}, "hi": {"A": "विराट कोहली", "B": "सचिन तेंदुलकर", "C": "रोहित शर्मा", "D": "क्रिस गेल"}}, "ans": "C", "exp": {"en": "Rohit Sharma scored 264 against Sri Lanka in 2014.", "hi": "रोहित शर्मा ने 2014 में श्रीलंका के खिलाफ 264 रन बनाए थे।"}, "status": "verified", "active": true}, {"id": "QC044", "cat": "science", "diff": "MEDIUM", "q": {"en": "Which metal is liquid at standard room temperature?", "hi": "सामान्य कमरे के तापमान पर कौन सी धातु द्रव अवस्था में होती है?"}, "opts": {"en": {"A": "Sodium", "B": "Mercury", "C": "Lead", "D": "Aluminum"}, "hi": {"A": "सोडियम", "B": "पारा", "C": "सीसा", "D": "एल्युमिनियम"}}, "ans": "B", "exp": {"en": "Mercury (Hg) remains liquid at room temperature.", "hi": "पारा (Hg) सामान्य तापमान पर तरल धातु है।"}, "status": "verified", "active": true}, {"id": "QC045", "cat": "economics", "diff": "MEDIUM", "q": {"en": "What does GDP stand for?", "hi": "GDP का पूर्ण रूप क्या है?"}, "opts": {"en": {"A": "Gross Domestic Product", "B": "General Development Plan", "C": "Global Debt Proportion", "D": "Gross Direct Profit"}, "hi": {"A": "सकल घरेलू उत्पाद", "B": "सामान्य विकास योजना", "C": "वैश्विक ऋण अनुपात", "D": "सकल प्रत्यक्ष लाभ"}}, "ans": "A", "exp": {"en": "GDP measures the total value of goods and services produced inside a country.", "hi": "GDP किसी देश में उत्पादित कुल वस्तुओं और सेवाओं का मूल्य मापता है।"}, "status": "verified", "active": true}, {"id": "QC046", "cat": "mathematics", "diff": "MEDIUM", "q": {"en": "What is the value of Pi (π) rounded to two decimal places?", "hi": "दो दशमलव स्थानों तक पाई (π) का मान क्या है?"}, "opts": {"en": {"A": "3.12", "B": "3.14", "C": "3.16", "D": "3.18"}, "hi": {"A": "3.12", "B": "3.14", "C": "3.16", "D": "3.18"}}, "ans": "B", "exp": {"en": "Pi is approximately 3.14159, rounded to 3.14.", "hi": "पाई का मान लगभग 3.14 होता है।"}, "status": "verified", "active": true}, {"id": "QC047", "cat": "literature", "diff": "MEDIUM", "q": {"en": "Who authored the classic Hindi novel 'Godaan'?", "hi": "प्रसिद्ध हिंदी उपन्यास 'गोदान' के लेखक कौन हैं?"}, "opts": {"en": {"A": "Jaishankar Prasad", "B": "Munshi Premchand", "C": "Harivansh Rai Bachchan", "D": "Mahadevi Verma"}, "hi": {"A": "जयशंकर प्रसाद", "B": "मुंशी प्रेमचंद", "C": "हरिवंश राय बच्चन", "D": "महादेवी वर्मा"}}, "ans": "B", "exp": {"en": "Munshi Premchand published 'Godaan' in 1936.", "hi": "मुंशी प्रेमचंद ने 1936 में 'गोदान' प्रकाशित किया था।"}, "status": "verified", "active": true}, {"id": "QC048", "cat": "world-cinema", "diff": "MEDIUM", "q": {"en": "Which director made the sci-fi film 'Interstellar'?", "hi": "साइंस-फिक्शन फिल्म 'इंटरस्टेलर' के निर्देशक कौन थे?"}, "opts": {"en": {"A": "Steven Spielberg", "B": "James Cameron", "C": "Christopher Nolan", "D": "Ridley Scott"}, "hi": {"A": "स्टीवन स्पीलबर्ग", "B": "जेम्स कैमरन", "C": "क्रिस्टोफर नोलन", "D": "रिडले स्कॉट"}}, "ans": "C", "exp": {"en": "Christopher Nolan directed 'Interstellar' (2014).", "hi": "क्रिस्टोफर नोलन ने 'इंटरस्टेलर' का निर्देशन किया।"}, "status": "verified", "active": true}, {"id": "QC049", "cat": "geography", "diff": "MEDIUM", "q": {"en": "Which is the smallest independent country in the world by area?", "hi": "क्षेत्रफल की दृष्टि से विश्व का सबसे छोटा देश कौन सा है?"}, "opts": {"en": {"A": "Monaco", "B": "Vatican City", "C": "Malta", "D": "San Marino"}, "hi": {"A": "मोनाको", "B": "वेटिकन सिटी", "C": "माल्टा", "D": "सैन मैरिनो"}}, "ans": "B", "exp": {"en": "Vatican City covers only about 0.49 square kilometers.", "hi": "वेटिकन सिटी का क्षेत्रफल लगभग 0.49 वर्ग किमी है।"}, "status": "verified", "active": true}, {"id": "QC050", "cat": "indian-culture", "diff": "MEDIUM", "q": {"en": "In which Indian state did the classical dance Bharatanatyam originate?", "hi": "शास्त्रीय नृत्य भरतनाट्यम की उत्पत्ति किस राज्य में हुई?"}, "opts": {"en": {"A": "Kerala", "B": "Tamil Nadu", "C": "Andhra Pradesh", "D": "Odisha"}, "hi": {"A": "केरल", "B": "तमिलनाडु", "C": "आंध्र प्रदेश", "D": "ओडिशा"}}, "ans": "B", "exp": {"en": "Bharatanatyam evolved in the temples of Tamil Nadu.", "hi": "भरतनाट्यम तमिलनाडु के मंदिरों में विकसित हुआ।"}, "status": "verified", "active": true}, {"id": "QC051", "cat": "technology", "diff": "MEDIUM", "q": {"en": "What does HTTP stand for in web addresses?", "hi": "वेब पते में HTTP का पूर्ण रूप क्या है?"}, "opts": {"en": {"A": "HyperText Transfer Protocol", "B": "High Traffic Transfer Process", "C": "Hyperlink Text Tool Program", "D": "Host Transfer Terminal Path"}, "hi": {"A": "हाइपरटेक्स्ट ट्रांसफर प्रोटोकॉल", "B": "हाई ट्रैफिक ट्रांसफर प्रोसेस", "C": "हाइपरलिंक टेक्स्ट टूल प्रोग्राम", "D": "होस्ट ट्रांसफर टर्मिनल पाथ"}}, "ans": "A", "exp": {"en": "HTTP defines how web browsers and servers exchange data.", "hi": "HTTP वेब ब्राउज़र और सर्वर के बीच डेटा आदान-प्रदान का प्रोटोकॉल है।"}, "status": "verified", "active": true}, {"id": "QC052", "cat": "nature-wildlife", "diff": "MEDIUM", "q": {"en": "Which bird is capable of flying backward?", "hi": "कौन सा पक्षी पीछे की ओर उड़ सकता है?"}, "opts": {"en": {"A": "Swift", "B": "Hummingbird", "C": "Kingfisher", "D": "Sparrow"}, "hi": {"A": "स्विफ्ट", "B": "हमिंगबर्ड", "C": "किंगफिशर", "D": "गौरैया"}}, "ans": "B", "exp": {"en": "Hummingbirds can hover and fly backward due to unique wing movement.", "hi": "हमिंगबर्ड अपने पंखों की विशेष गति से पीछे भी उड़ सकता है।"}, "status": "verified", "active": true}, {"id": "QC053", "cat": "indian-history", "diff": "MEDIUM", "q": {"en": "The Dandi Salt March led by Mahatma Gandhi began in which year?", "hi": "महात्मा गांधी का दांडी नमक मार्च किस वर्ष शुरू हुआ था?"}, "opts": {"en": {"A": "1920", "B": "1928", "C": "1930", "D": "1942"}, "hi": {"A": "1920", "B": "1928", "C": "1930", "D": "1942"}}, "ans": "C", "exp": {"en": "The Salt March began on 12 March 1930.", "hi": "दांडी मार्च 12 मार्च 1930 को शुरू हुआ था।"}, "status": "verified", "active": true}, {"id": "QC054", "cat": "sports", "diff": "MEDIUM", "q": {"en": "Who won India's first individual Olympic gold medal?", "hi": "भारत का पहला व्यक्तिगत ओलंपिक स्वर्ण पदक किसने जीता था?"}, "opts": {"en": {"A": "Neeraj Chopra", "B": "Abhinav Bindra", "C": "Sushil Kumar", "D": "PV Sindhu"}, "hi": {"A": "नीरज चोपड़ा", "B": "अभिनव बिंद्रा", "C": "सुशील कुमार", "D": "पीवी सिंधु"}}, "ans": "B", "exp": {"en": "Abhinav Bindra won gold in 10m air rifle shooting at Beijing 2008.", "hi": "अभिनव बिंद्रा ने 2008 बीजिंग ओलंपिक में स्वर्ण जीता।"}, "status": "verified", "active": true}, {"id": "QC055", "cat": "artificial-intelligence", "diff": "MEDIUM", "q": {"en": "What does LLM commonly stand for in modern AI?", "hi": "आधुनिक AI में LLM का क्या अर्थ है?"}, "opts": {"en": {"A": "Logical Learning Module", "B": "Large Language Model", "C": "Linear Logic Machine", "D": "Local Link Manager"}, "hi": {"A": "लॉजिकल लर्निंग मॉड्यूल", "B": "लार्ज लैंग्वेज मॉडल", "C": "लीनियर लॉजिक मशीन", "D": "लोकल लिंक मैनेजर"}}, "ans": "B", "exp": {"en": "LLMs are neural networks trained on vast text datasets.", "hi": "LLM विशाल टेक्स्ट डेटा पर प्रशिक्षित भाषा मॉडल हैं।"}, "status": "verified", "active": true}, {"id": "QC056", "cat": "logical-reasoning", "diff": "MEDIUM", "q": {"en": "If all roses are flowers and some flowers fade quickly, which statement must be true?", "hi": "यदि सभी गुलाब फूल हैं और कुछ फूल जल्दी मुरझाते हैं, तो कौन सा कथन निश्चित सत्य है?"}, "opts": {"en": {"A": "All roses fade quickly", "B": "No rose fades quickly", "C": "Every rose is a flower", "D": "Some roses are not flowers"}, "hi": {"A": "सभी गुलाब जल्दी मुरझाते हैं", "B": "कोई गुलाब जल्दी नहीं मुरझाता", "C": "हर गुलाब एक फूल है", "D": "कुछ गुलाब फूल नहीं हैं"}}, "ans": "C", "exp": {"en": "Only 'every rose is a flower' follows directly from the premise.", "hi": "दिए गए कथन से केवल 'हर गुलाब एक फूल है' निश्चित रूप से सही है।"}, "status": "verified", "active": true}, {"id": "QC057", "cat": "science", "diff": "MEDIUM", "q": {"en": "What is the powerhouse of the cell?", "hi": "कोशिका का 'पावरहाउस' किसे कहा जाता है?"}, "opts": {"en": {"A": "Nucleus", "B": "Ribosome", "C": "Mitochondria", "D": "Golgi Body"}, "hi": {"A": "केंद्रक", "B": "राइबोसोम", "C": "माइटोकॉन्ड्रिया", "D": "गॉल्जी बॉडी"}}, "ans": "C", "exp": {"en": "Mitochondria generate most of the cell's ATP energy.", "hi": "माइटोकॉन्ड्रिया कोशिका के लिए ऊर्जा (ATP) उत्पन्न करते हैं।"}, "status": "verified", "active": true}, {"id": "QC058", "cat": "business", "diff": "MEDIUM", "q": {"en": "Who co-founded Infosys in 1981 alongside six others?", "hi": "1981 में इंफोसिस के सह-संस्थापक प्रमुख कौन थे?"}, "opts": {"en": {"A": "Azim Premji", "B": "N. R. Narayana Murthy", "C": "Ratan Tata", "D": "Mukesh Ambani"}, "hi": {"A": "अजीम प्रेमजी", "B": "एन. आर. नारायण मूर्ति", "C": "रतन टाटा", "D": "मुकेश अंबानी"}}, "ans": "B", "exp": {"en": "Narayana Murthy led the founding team of Infosys in Pune.", "hi": "नारायण मूर्ति इंफोसिस के प्रमुख सह-संस्थापक थे।"}, "status": "verified", "active": true}, {"id": "QC059", "cat": "world-knowledge", "diff": "MEDIUM", "q": {"en": "Which city hosted the 2024 Summer Olympics?", "hi": "2024 ग्रीष्मकालीन ओलंपिक की मेजबानी किस शहर ने की?"}, "opts": {"en": {"A": "Tokyo", "B": "Paris", "C": "Los Angeles", "D": "London"}, "hi": {"A": "टोक्यो", "B": "पेरिस", "C": "लॉस एंजिल्स", "D": "लंदन"}}, "ans": "B", "exp": {"en": "Paris hosted the 2024 Summer Olympic Games.", "hi": "पेरिस ने 2024 ग्रीष्मकालीन ओलंपिक की मेजबानी की।"}, "status": "verified", "active": true}, {"id": "QC060", "cat": "indian-constitution", "diff": "MEDIUM", "q": {"en": "What is the minimum age to become a member of the Lok Sabha?", "hi": "लोकसभा का सदस्य बनने की न्यूनतम आयु क्या है?"}, "opts": {"en": {"A": "21 years", "B": "25 years", "C": "30 years", "D": "35 years"}, "hi": {"A": "21 वर्ष", "B": "25 वर्ष", "C": "30 वर्ष", "D": "35 वर्ष"}}, "ans": "B", "exp": {"en": "Article 84 sets the minimum age at 25 years for Lok Sabha.", "hi": "अनुच्छेद 84 के अनुसार लोकसभा सदस्यता के लिए न्यूनतम आयु 25 वर्ष है।"}, "status": "verified", "active": true}, {"id": "QC061", "cat": "space-astronomy", "diff": "MEDIUM", "q": {"en": "Which planet has the most prominent ring system?", "hi": "किस ग्रह के चारों ओर सबसे प्रमुख वलय (छल्ले) हैं?"}, "opts": {"en": {"A": "Mars", "B": "Saturn", "C": "Uranus", "D": "Neptune"}, "hi": {"A": "मंगल", "B": "शनि", "C": "अरुण", "D": "वरुण"}}, "ans": "B", "exp": {"en": "Saturn's bright ice-and-rock rings are the most visible in our solar system.", "hi": "शनि के बर्फ और चट्टानों के वलय सबसे प्रमुख हैं।"}, "status": "verified", "active": true}, {"id": "QC062", "cat": "computer-knowledge", "diff": "MEDIUM", "q": {"en": "In databases, what does SQL stand for?", "hi": "डेटाबेस में SQL का पूर्ण रूप क्या है?"}, "opts": {"en": {"A": "Simple Query List", "B": "Structured Query Language", "C": "System Quality Link", "D": "Sequential Queue Logic"}, "hi": {"A": "सिंपल क्वेरी लिस्ट", "B": "स्ट्रक्चर्ड क्वेरी लैंग्वेज", "C": "सिस्टम क्वालिटी लिंक", "D": "सीक्वेंशियल क्यू लॉजिक"}}, "ans": "B", "exp": {"en": "SQL is used to manage and query relational databases.", "hi": "SQL का उपयोग रिलेशनल डेटाबेस के प्रबंधन और क्वेरी के लिए होता है।"}, "status": "verified", "active": true}, {"id": "QC063", "cat": "geography", "diff": "MEDIUM", "q": {"en": "Which strait separates India and Sri Lanka?", "hi": "भारत और श्रीलंका को कौन सी जलडमरूमध्य अलग करती है?"}, "opts": {"en": {"A": "Malacca Strait", "B": "Palk Strait", "C": "Hormuz Strait", "D": "Bering Strait"}, "hi": {"A": "मलक्का जलडमरूमध्य", "B": "पाक जलडमरूमध्य", "C": "होर्मुज जलडमरूमध्य", "D": "बेरिंग जलडमरूमध्य"}}, "ans": "B", "exp": {"en": "The Palk Strait connects the Bay of Bengal and Palk Bay.", "hi": "पाक जलडमरूमध्य भारत और श्रीलंका के बीच स्थित है।"}, "status": "verified", "active": true}, {"id": "QC064", "cat": "bollywood", "diff": "MEDIUM", "q": {"en": "Which was India's first full-length silent feature film (1913)?", "hi": "भारत की पहली पूर्ण लंबाई वाली मूक फीचर फिल्म (1913) कौन सी थी?"}, "opts": {"en": {"A": "Alam Ara", "B": "Raja Harishchandra", "C": "Mughal-e-Azam", "D": "Mother India"}, "hi": {"A": "आलम आरा", "B": "राजा हरिश्चंद्र", "C": "मुगल-ए-आज़म", "D": "मदर इंडिया"}}, "ans": "B", "exp": {"en": "Dadasaheb Phalke directed 'Raja Harishchandra' in 1913.", "hi": "दादासाहब फाल्के ने 1913 में 'राजा हरिश्चंद्र' बनाई थी।"}, "status": "verified", "active": true}, {"id": "QC065", "cat": "current-affairs", "diff": "MEDIUM", "q": {"en": "Which organization publishes the annual World Happiness Report?", "hi": "वार्षिक विश्व खुशहाली रिपोर्ट (World Happiness Report) कौन प्रकाशित करता है?"}, "opts": {"en": {"A": "IMF", "B": "UN SDSN", "C": "WTO", "D": "UNESCO"}, "hi": {"A": "आईएमएफ", "B": "यूएन एसडीएसएन", "C": "डब्ल्यूटीओ", "D": "यूनेस्को"}}, "ans": "B", "exp": {"en": "The UN Sustainable Development Solutions Network publishes the report.", "hi": "संयुक्त राष्ट्र सतत विकास समाधान नेटवर्क यह रिपोर्ट जारी करता है।"}, "status": "verified", "active": true}, {"id": "QC066", "cat": "indian-constitution", "diff": "HARD", "q": {"en": "Which Article of the Indian Constitution provides for the right to constitutional remedies?", "hi": "भारतीय संविधान का कौन सा अनुच्छेद संवैधानिक उपचारों का अधिकार देता है?"}, "opts": {"en": {"A": "Article 19", "B": "Article 21", "C": "Article 32", "D": "Article 44"}, "hi": {"A": "अनुच्छेद 19", "B": "अनुच्छेद 21", "C": "अनुच्छेद 32", "D": "अनुच्छेद 44"}}, "ans": "C", "exp": {"en": "Dr. Ambedkar called Article 32 the 'heart and soul' of the Constitution.", "hi": "डॉ. अंबेडकर ने अनुच्छेद 32 को संविधान की आत्मा कहा था।"}, "status": "verified", "active": true}, {"id": "QC067", "cat": "science", "diff": "HARD", "q": {"en": "What is the SI unit of electrical resistance?", "hi": "विद्युत प्रतिरोध का SI मात्रक क्या है?"}, "opts": {"en": {"A": "Watt", "B": "Ohm", "C": "Volt", "D": "Tesla"}, "hi": {"A": "वाट", "B": "ओम", "C": "वोल्ट", "D": "टेस्ला"}}, "ans": "B", "exp": {"en": "Named after Georg Ohm, electrical resistance is measured in Ohms (Ω).", "hi": "विद्युत प्रतिरोध को ओम (Ω) में मापा जाता है।"}, "status": "verified", "active": true}, {"id": "QC068", "cat": "indian-history", "diff": "HARD", "q": {"en": "Who was the last Governor-General of independent India?", "hi": "स्वतंत्र भारत के अंतिम गवर्नर-जनरल कौन थे?"}, "opts": {"en": {"A": "Lord Mountbatten", "B": "C. Rajagopalachari", "C": "Dr. Rajendra Prasad", "D": "Lord Wavell"}, "hi": {"A": "लॉर्ड माउंटबेटन", "B": "सी. राजगोपालाचारी", "C": "डॉ. राजेंद्र प्रसाद", "D": "लॉर्ड वेवेल"}}, "ans": "B", "exp": {"en": "C. Rajagopalachari held the office from 1948 to 1950.", "hi": "सी. राजगोपालाचारी 1948 से 1950 तक गवर्नर-जनरल रहे।"}, "status": "verified", "active": true}, {"id": "QC069", "cat": "world-history", "diff": "HARD", "q": {"en": "The Treaty of Westphalia (1648) ended which major European conflict?", "hi": "वेस्टफेलिया की संधि (1648) ने किस प्रमुख यूरोपीय युद्ध को समाप्त किया?"}, "opts": {"en": {"A": "Seven Years' War", "B": "Thirty Years' War", "C": "Hundred Years' War", "D": "Crimean War"}, "hi": {"A": "सप्तवर्षीय युद्ध", "B": "तीस वर्षीय युद्ध", "C": "सौ वर्षीय युद्ध", "D": "क्रीमिया युद्ध"}}, "ans": "B", "exp": {"en": "The Peace of Westphalia ended the Thirty Years' War.", "hi": "वेस्टफेलिया की संधि ने तीस वर्षीय युद्ध को समाप्त किया।"}, "status": "verified", "active": true}, {"id": "QC070", "cat": "geography", "diff": "HARD", "q": {"en": "Which river passes through the most countries in the world?", "hi": "विश्व की कौन सी नदी सबसे अधिक देशों से होकर बहती है?"}, "opts": {"en": {"A": "Nile", "B": "Amazon", "C": "Danube", "D": "Rhine"}, "hi": {"A": "नील", "B": "अमेज़न", "C": "डेन्यूब", "D": "राइन"}}, "ans": "C", "exp": {"en": "The Danube flows through or borders 10 European countries.", "hi": "डेन्यूब नदी यूरोप के 10 देशों से होकर बहती या सीमा बनाती है।"}, "status": "verified", "active": true}, {"id": "QC071", "cat": "space-astronomy", "diff": "HARD", "q": {"en": "What is the approximate speed of light in a vacuum?", "hi": "निर्वात में प्रकाश की लगभग गति कितनी होती है?"}, "opts": {"en": {"A": "150,000 km/s", "B": "299,792 km/s", "C": "450,000 km/s", "D": "1,000,000 km/s"}, "hi": {"A": "150,000 किमी/सेकंड", "B": "299,792 किमी/सेकंड", "C": "450,000 किमी/सेकंड", "D": "1,000,000 किमी/सेकंड"}}, "ans": "B", "exp": {"en": "Light travels at 299,792,458 meters per second in vacuum.", "hi": "निर्वात में प्रकाश की गति 299,792 किमी प्रति सेकंड है।"}, "status": "verified", "active": true}, {"id": "QC072", "cat": "artificial-intelligence", "diff": "HARD", "q": {"en": "Which architecture paper introduced the Transformer model in 2017?", "hi": "2017 में ट्रांसफॉर्मर मॉडल किस प्रसिद्ध शोध पत्र में पेश किया गया था?"}, "opts": {"en": {"A": "Deep Residual Learning", "B": "Attention Is All You Need", "C": "ImageNet Classification", "D": "Word2Vec Representations"}, "hi": {"A": "डीप रेसिडुअल लर्निंग", "B": "अटेंशन इज़ ऑल यू नीड", "C": "इमेजनेट क्लासिफिकेशन", "D": "वर्ड2वेक"}}, "ans": "B", "exp": {"en": "'Attention Is All You Need' by Vaswani et al. introduced Transformers.", "hi": "'Attention Is All You Need' शोध पत्र ने ट्रांसफॉर्मर मॉडल पेश किया।"}, "status": "verified", "active": true}, {"id": "QC073", "cat": "economics", "diff": "HARD", "q": {"en": "Who was the first Indian to win the Nobel Memorial Prize in Economic Sciences?", "hi": "अर्थशास्त्र का नोबेल पुरस्कार जीतने वाले पहले भारतीय कौन थे?"}, "opts": {"en": {"A": "Raghuram Rajan", "B": "Abhijit Banerjee", "C": "Amartya Sen", "D": "Manmohan Singh"}, "hi": {"A": "रघुराम राजन", "B": "अभिजीत बनर्जी", "C": "अमर्त्य सेन", "D": "मनमोहन सिंह"}}, "ans": "C", "exp": {"en": "Amartya Sen won the Nobel Prize in Economics in 1998.", "hi": "अमर्त्य सेन को 1998 में अर्थशास्त्र का नोबेल मिला।"}, "status": "verified", "active": true}, {"id": "QC074", "cat": "mathematics", "diff": "HARD", "q": {"en": "What is the sum of the interior angles of a regular pentagon?", "hi": "एक पंचभुज के आंतरिक कोणों का योग कितना होता है?"}, "opts": {"en": {"A": "360°", "B": "450°", "C": "540°", "D": "720°"}, "hi": {"A": "360°", "B": "450°", "C": "540°", "D": "720°"}}, "ans": "C", "exp": {"en": "Using (n−2)×180°, (5−2)×180° = 540°.", "hi": "सूत्र (n−2)×180° के अनुसार योग 540° है।"}, "status": "verified", "active": true}, {"id": "QC075", "cat": "literature", "diff": "HARD", "q": {"en": "Which Indian author won the 1997 Booker Prize for 'The God of Small Things'?", "hi": "'द गॉड ऑफ स्मॉल थिंग्स' के लिए 1997 का बुकर पुरस्कार किसने जीता?"}, "opts": {"en": {"A": "Jhumpa Lahiri", "B": "Arundhati Roy", "C": "Kiran Desai", "D": "Vikram Seth"}, "hi": {"A": "झुंपा लाहिड़ी", "B": "अरुंधति रॉय", "C": "किरण देसाई", "D": "विक्रम सेठ"}}, "ans": "B", "exp": {"en": "Arundhati Roy won the 1997 Booker Prize for her debut novel.", "hi": "अरुंधति रॉय ने 1997 में बुकर पुरस्कार जीता था।"}, "status": "verified", "active": true}, {"id": "QC076", "cat": "science", "diff": "HARD", "q": {"en": "Which element has the atomic number 79?", "hi": "किस तत्व का परमाणु क्रमांक 79 है?"}, "opts": {"en": {"A": "Silver", "B": "Platinum", "C": "Gold", "D": "Mercury"}, "hi": {"A": "चांदी", "B": "प्लैटिनम", "C": "सोना", "D": "पारा"}}, "ans": "C", "exp": {"en": "Gold (Au) has atomic number 79.", "hi": "सोना (Au) का परमाणु क्रमांक 79 है।"}, "status": "verified", "active": true}, {"id": "QC077", "cat": "computer-knowledge", "diff": "HARD", "q": {"en": "What is the time complexity of binary search on a sorted array of n elements?", "hi": "क्रमबद्ध (sorted) ऐरे पर बाइनरी सर्च की समय जटिलता क्या है?"}, "opts": {"en": {"A": "O(n)", "B": "O(log n)", "C": "O(n log n)", "D": "O(1)"}, "hi": {"A": "O(n)", "B": "O(log n)", "C": "O(n log n)", "D": "O(1)"}}, "ans": "B", "exp": {"en": "Binary search halves the search interval at each step.", "hi": "बाइनरी सर्च प्रत्येक चरण में खोज क्षेत्र को आधा कर देता है।"}, "status": "verified", "active": true}, {"id": "QC078", "cat": "cricket", "diff": "HARD", "q": {"en": "In which year did India win its first Cricket World Cup?", "hi": "भारत ने अपना पहला क्रिकेट विश्व कप किस वर्ष जीता था?"}, "opts": {"en": {"A": "1979", "B": "1983", "C": "1987", "D": "1992"}, "hi": {"A": "1979", "B": "1983", "C": "1987", "D": "1992"}}, "ans": "B", "exp": {"en": "Kapil Dev led India to victory at Lord's in 1983.", "hi": "कपिल देव की कप्तानी में भारत ने 1983 में विश्व कप जीता।"}, "status": "verified", "active": true}, {"id": "QC079", "cat": "world-knowledge", "diff": "HARD", "q": {"en": "Which city is the headquarters of the International Court of Justice (ICJ)?", "hi": "अंतर्राष्ट्रीय न्यायालय (ICJ) का मुख्यालय किस शहर में है?"}, "opts": {"en": {"A": "Geneva", "B": "The Hague", "C": "Vienna", "D": "Brussels"}, "hi": {"A": "जिनेवा", "B": "द हेग", "C": "वियना", "D": "ब्रुसेल्स"}}, "ans": "B", "exp": {"en": "The ICJ sits at the Peace Palace in The Hague, Netherlands.", "hi": "ICJ का मुख्यालय नीदरलैंड के द हेग शहर में है।"}, "status": "verified", "active": true}, {"id": "QC080", "cat": "indian-culture", "diff": "HARD", "q": {"en": "Which ancient university was located in present-day Bihar and flourished from the 5th to 12th century?", "hi": "प्राचीन काल का कौन सा प्रसिद्ध विश्वविद्यालय वर्तमान बिहार में स्थित था?"}, "opts": {"en": {"A": "Takshashila", "B": "Nalanda", "C": "Ujjain", "D": "Vallabhi"}, "hi": {"A": "तक्षशिला", "B": "नालंदा", "C": "उज्जैन", "D": "वल्लभी"}}, "ans": "B", "exp": {"en": "Nalanda was one of the world's oldest residential universities.", "hi": "नालंदा विश्व के सबसे प्राचीन आवासीय विश्वविद्यालयों में से एक था।"}, "status": "verified", "active": true}, {"id": "QC081", "cat": "nature-wildlife", "diff": "HARD", "q": {"en": "Which is the only Indian state that is home to the Asiatic Lion in the wild?", "hi": "एशियाई शेर प्राकृतिक रूप से भारत के किस एकमात्र राज्य में पाए जाते हैं?"}, "opts": {"en": {"A": "Madhya Pradesh", "B": "Rajasthan", "C": "Gujarat", "D": "Assam"}, "hi": {"A": "मध्य प्रदेश", "B": "राजस्थान", "C": "गुजरात", "D": "असम"}}, "ans": "C", "exp": {"en": "Gir National Park in Gujarat is the only wild habitat of Asiatic Lions.", "hi": "गुजरात का गिर राष्ट्रीय उद्यान एशियाई शेरों का एकमात्र आवास है।"}, "status": "verified", "active": true}, {"id": "QC082", "cat": "technology", "diff": "HARD", "q": {"en": "Who is widely credited with inventing the World Wide Web in 1989?", "hi": "1989 में वर्ल्ड वाइड वेब (WWW) के आविष्कार का श्रेय किसे दिया जाता है?"}, "opts": {"en": {"A": "Vint Cerf", "B": "Tim Berners-Lee", "C": "Bill Gates", "D": "Linus Torvalds"}, "hi": {"A": "विंट सर्फ़", "B": "टिम बर्नर्स-ली", "C": "बिल गेट्स", "D": "लिनस टोरवाल्ड्स"}}, "ans": "B", "exp": {"en": "Tim Berners-Lee invented WWW while working at CERN.", "hi": "टिम बर्नर्स-ली ने सर्न में काम करते हुए WWW का आविष्कार किया।"}, "status": "verified", "active": true}, {"id": "QC083", "cat": "sports", "diff": "HARD", "q": {"en": "Which Grand Slam tennis tournament is played on clay courts?", "hi": "कौन सा ग्रैंड स्लैम टेनिस टूर्नामेंट क्ले कोर्ट पर खेला जाता है?"}, "opts": {"en": {"A": "Wimbledon", "B": "US Open", "C": "French Open", "D": "Australian Open"}, "hi": {"A": "विंबलडन", "B": "यूएस ओपन", "C": "फ्रेंच ओपन", "D": "ऑस्ट्रेलियन ओपन"}}, "ans": "C", "exp": {"en": "Roland-Garros (French Open) is played on red clay.", "hi": "फ्रेंच ओपन (रोलां-गैरो) लाल मिट्टी के कोर्ट पर खेला जाता है।"}, "status": "verified", "active": true}, {"id": "QC084", "cat": "famous-personalities", "diff": "HARD", "q": {"en": "Who was the first Indian citizen to travel into space?", "hi": "अंतरिक्ष में जाने वाले पहले भारतीय नागरिक कौन थे?"}, "opts": {"en": {"A": "Kalpana Chawla", "B": "Rakesh Sharma", "C": "Sunita Williams", "D": "Ravish Malhotra"}, "hi": {"A": "कल्पना चावला", "B": "राकेश शर्मा", "C": "सुनीता विलियम्स", "D": "रवीश मल्होत्रा"}}, "ans": "B", "exp": {"en": "Squadron Leader Rakesh Sharma flew aboard Soyuz T-11 in 1984.", "hi": "राकेश शर्मा 1984 में सोयुज़ T-11 से अंतरिक्ष में गए थे।"}, "status": "verified", "active": true}, {"id": "QC085", "cat": "indian-cinema", "diff": "HARD", "q": {"en": "Which Indian filmmaker received an Honorary Academy Award in 1992?", "hi": "1992 में किस भारतीय फिल्मकार को मानद ऑस्कर पुरस्कार मिला?"}, "opts": {"en": {"A": "Bimal Roy", "B": "Satyajit Ray", "C": "Guru Dutt", "D": "Shyam Benegal"}, "hi": {"A": "बिमल रॉय", "B": "सत्यजीत रे", "C": "गुरु दत्त", "D": "श्याम बेनेगल"}}, "ans": "B", "exp": {"en": "Satyajit Ray received the Honorary Oscar for Lifetime Achievement in 1992.", "hi": "सत्यजीत रे को 1992 में आजीवन उपलब्धि के लिए ऑस्कर दिया गया।"}, "status": "verified", "active": true}, {"id": "QC086", "cat": "business", "diff": "HARD", "q": {"en": "Which stock exchange in India is Asia's oldest?", "hi": "भारत का कौन सा शेयर बाज़ार एशिया का सबसे पुराना शेयर बाज़ार है?"}, "opts": {"en": {"A": "NSE", "B": "BSE", "C": "MCX", "D": "CSE"}, "hi": {"A": "एनएसई", "B": "बीएसई", "C": "एमसीएक्स", "D": "सीएसई"}}, "ans": "B", "exp": {"en": "Bombay Stock Exchange (BSE) was established in 1875.", "hi": "बॉम्बे स्टॉक एक्सचेंज (BSE) की स्थापना 1875 में हुई थी।"}, "status": "verified", "active": true}, {"id": "QC087", "cat": "logical-reasoning", "diff": "HARD", "q": {"en": "A clock shows 3:00. What is the angle between the hour and minute hands?", "hi": "घड़ी में 3:00 बजे घंटे और मिनट की सुई के बीच का कोण कितना होगा?"}, "opts": {"en": {"A": "60°", "B": "75°", "C": "90°", "D": "120°"}, "hi": {"A": "60°", "B": "75°", "C": "90°", "D": "120°"}}, "ans": "C", "exp": {"en": "At 3:00, the hands are 3 divisions apart: 3 × 30° = 90°.", "hi": "3:00 बजे दोनों सुइयों के बीच 90° का कोण बनता है।"}, "status": "verified", "active": true}, {"id": "QC088", "cat": "world-cinema", "diff": "HARD", "q": {"en": "Which South Korean film became the first non-English film to win Best Picture at the Oscars?", "hi": "कौन सी दक्षिण कोरियाई फिल्म सर्वश्रेष्ठ फिल्म का ऑस्कर जीतने वाली पहली गैर-अंग्रेजी फिल्म बनी?"}, "opts": {"en": {"A": "Oldboy", "B": "Train to Busan", "C": "Parasite", "D": "Memories of Murder"}, "hi": {"A": "ओल्डबॉय", "B": "ट्रेन टू बुसान", "C": "पैरासाइट", "D": "मेमोरीज़ ऑफ मर्डर"}}, "ans": "C", "exp": {"en": "Bong Joon-ho's 'Parasite' won Best Picture in 2020.", "hi": "बोंग जून-हो की 'पैरासाइट' ने 2020 में सर्वश्रेष्ठ फिल्म का ऑस्कर जीता।"}, "status": "verified", "active": true}, {"id": "QC089", "cat": "general-knowledge", "diff": "HARD", "q": {"en": "Which Indian state has the longest coastline?", "hi": "भारत के किस राज्य की तटरेखा सबसे लंबी है?"}, "opts": {"en": {"A": "Maharashtra", "B": "Tamil Nadu", "C": "Gujarat", "D": "Andhra Pradesh"}, "hi": {"A": "महाराष्ट्र", "B": "तमिलनाडु", "C": "गुजरात", "D": "आंध्र प्रदेश"}}, "ans": "C", "exp": {"en": "Gujarat has the longest coastline in mainland India.", "hi": "गुजरात की तटरेखा मुख्य भूमि भारत में सबसे लंबी है।"}, "status": "verified", "active": true}, {"id": "QC090", "cat": "science", "diff": "HARD", "q": {"en": "Which scientist proposed the three laws of motion?", "hi": "गति के तीन नियम किस वैज्ञानिक ने दिए थे?"}, "opts": {"en": {"A": "Albert Einstein", "B": "Isaac Newton", "C": "Galileo Galilei", "D": "Niels Bohr"}, "hi": {"A": "अल्बर्ट आइंस्टीन", "B": "आइज़ैक न्यूटन", "C": "गैलीलियो गैलीली", "D": "नील्स बोर"}}, "ans": "B", "exp": {"en": "Isaac Newton published the three laws in Principia (1687).", "hi": "आइज़ैक न्यूटन ने 1687 में गति के तीन नियम प्रकाशित किए।"}, "status": "verified", "active": true}, {"id": "QC091", "cat": "indian-history", "diff": "EXPERT", "q": {"en": "Who presided over the historic 1929 Lahore Session of the Indian National Congress?", "hi": "भारतीय राष्ट्रीय कांग्रेस के ऐतिहासिक 1929 लाहौर अधिवेशन की अध्यक्षता किसने की थी?"}, "opts": {"en": {"A": "Motilal Nehru", "B": "Jawaharlal Nehru", "C": "Subhas Chandra Bose", "D": "Vallabhbhai Patel"}, "hi": {"A": "मोतीलाल नेहरू", "B": "जवाहरलाल नेहरू", "C": "सुभाष चंद्र बोस", "D": "वल्लभभाई पटेल"}}, "ans": "B", "exp": {"en": "The 1929 Lahore Session passed the 'Purna Swaraj' resolution.", "hi": "1929 के लाहौर अधिवेशन में पूर्ण स्वराज का प्रस्ताव पारित हुआ।"}, "status": "verified", "active": true}, {"id": "QC092", "cat": "indian-constitution", "diff": "EXPERT", "q": {"en": "Which Constitutional Amendment lowered the voting age in India from 21 to 18?", "hi": "किस संविधान संशोधन ने भारत में मतदान की आयु 21 से घटाकर 18 वर्ष की?"}, "opts": {"en": {"A": "42nd Amendment", "B": "44th Amendment", "C": "61st Amendment", "D": "73rd Amendment"}, "hi": {"A": "42वां संशोधन", "B": "44वां संशोधन", "C": "61वां संशोधन", "D": "73वां संशोधन"}}, "ans": "C", "exp": {"en": "The 61st Amendment Act of 1988 reduced the voting age to 18.", "hi": "1988 के 61वें संशोधन ने मतदान आयु 18 वर्ष कर दी।"}, "status": "verified", "active": true}, {"id": "QC093", "cat": "space-astronomy", "diff": "EXPERT", "q": {"en": "What is the boundary around a black hole beyond which nothing, not even light, can escape?", "hi": "ब्लैक होल के चारों ओर की वह सीमा क्या कहलाती है जिससे प्रकाश भी बाहर नहीं निकल सकता?"}, "opts": {"en": {"A": "Photon Ring", "B": "Event Horizon", "C": "Kuiper Belt", "D": "Oort Cloud"}, "hi": {"A": "फोटॉन रिंग", "B": "इवेंट होराइज़न", "C": "काइपर बेल्ट", "D": "ऊर्ट क्लाउड"}}, "ans": "B", "exp": {"en": "The Event Horizon marks the point of no return of a black hole.", "hi": "इवेंट होराइज़न ब्लैक होल की वह सीमा है जहाँ से कुछ नहीं लौट सकता।"}, "status": "verified", "active": true}, {"id": "QC094", "cat": "science", "diff": "EXPERT", "q": {"en": "Which enzyme is responsible for unwinding the DNA double helix during replication?", "hi": "डीएनए प्रतिकृति के दौरान डबल हेलिक्स को खोलने वाला एंजाइम कौन सा है?"}, "opts": {"en": {"A": "Ligase", "B": "Helicase", "C": "Polymerase", "D": "Amylase"}, "hi": {"A": "लाइगेज", "B": "हेलिकेज", "C": "पॉलीमरेज़", "D": "एमाइलेज"}}, "ans": "B", "exp": {"en": "DNA helicase breaks hydrogen bonds between complementary strands.", "hi": "हेलिकेज डीएनए के दोनों स्ट्रैंड को अलग करता है।"}, "status": "verified", "active": true}, {"id": "QC095", "cat": "economics", "diff": "EXPERT", "q": {"en": "What term describes a situation where high inflation occurs alongside stagnant economic growth and high unemployment?", "hi": "उच्च मुद्रास्फीति, धीमी आर्थिक वृद्धि और उच्च बेरोजगारी की एक साथ स्थिति को क्या कहते हैं?"}, "opts": {"en": {"A": "Deflation", "B": "Stagflation", "C": "Hyperinflation", "D": "Recession"}, "hi": {"A": "अपस्फीति", "B": "स्टैगफ्लेशन", "C": "अति-मुद्रास्फीति", "D": "मंदी"}}, "ans": "B", "exp": {"en": "Stagflation combines stagnation with inflation.", "hi": "स्टैगफ्लेशन में मंदी और महंगाई दोनों एक साथ होते हैं।"}, "status": "verified", "active": true}, {"id": "QC096", "cat": "world-history", "diff": "EXPERT", "q": {"en": "The Rosetta Stone enabled scholars to decipher which ancient script?", "hi": "रोज़ेटा स्टोन की मदद से विद्वानों ने किस प्राचीन लिपि को पढ़ा?"}, "opts": {"en": {"A": "Cuneiform", "B": "Linear B", "C": "Egyptian Hieroglyphs", "D": "Brahmi"}, "hi": {"A": "क्यूनिफॉर्म", "B": "लीनियर बी", "C": "मिस्र की चित्रलिपि", "D": "ब्राह्मी"}}, "ans": "C", "exp": {"en": "Jean-François Champollion deciphered Egyptian hieroglyphs in 1822.", "hi": "1822 में मिस्र की चित्रलिपि को रोज़ेटा स्टोन से पढ़ा गया।"}, "status": "verified", "active": true}, {"id": "QC097", "cat": "mathematics", "diff": "EXPERT", "q": {"en": "Which famous theorem states that no three positive integers a, b, c satisfy a^n + b^n = c^n for any integer n > 2?", "hi": "कौन सा प्रसिद्ध प्रमेय कहता है कि n > 2 के लिए a^n + b^n = c^n का कोई धनात्मक पूर्णांक हल नहीं है?"}, "opts": {"en": {"A": "Euler's Identity", "B": "Fermat's Last Theorem", "C": "Pythagoras Theorem", "D": "Bayes' Theorem"}, "hi": {"A": "यूलर पहचान", "B": "फ़र्मा का अंतिम प्रमेय", "C": "पाइथागोरस प्रमेय", "D": "बेज़ प्रमेय"}}, "ans": "B", "exp": {"en": "Andrew Wiles proved Fermat's Last Theorem in 1994.", "hi": "एंड्रयू वाइल्स ने 1994 में फ़र्मा का अंतिम प्रमेय सिद्ध किया।"}, "status": "verified", "active": true}, {"id": "QC098", "cat": "computer-knowledge", "diff": "EXPERT", "q": {"en": "In distributed systems, what does the 'P' in the CAP theorem stand for?", "hi": "डिस्ट्रिब्यूटेड सिस्टम्स के CAP प्रमेय में 'P' का क्या अर्थ है?"}, "opts": {"en": {"A": "Performance", "B": "Persistence", "C": "Partition Tolerance", "D": "Parallelism"}, "hi": {"A": "परफॉर्मेंस", "B": "पर्सिस्टेंस", "C": "पार्टिशन टॉलरेंस", "D": "पैरेललिज़्म"}}, "ans": "C", "exp": {"en": "CAP stands for Consistency, Availability, and Partition Tolerance.", "hi": "CAP का अर्थ कंसिस्टेंसी, अवेलेबिलिटी और पार्टिशन टॉलरेंस है।"}, "status": "verified", "active": true}, {"id": "QC099", "cat": "geography", "diff": "EXPERT", "q": {"en": "Which is the deepest known oceanic trench on Earth?", "hi": "पृथ्वी की सबसे गहरी ज्ञात महासागरीय खाई कौन सी है?"}, "opts": {"en": {"A": "Tonga Trench", "B": "Java Trench", "C": "Mariana Trench", "D": "Puerto Rico Trench"}, "hi": {"A": "टोंगा खाई", "B": "जावा खाई", "C": "मारियाना खाई", "D": "प्यूर्टो रिको खाई"}}, "ans": "C", "exp": {"en": "Challenger Deep in the Mariana Trench reaches nearly 11,000 meters.", "hi": "मारियाना खाई की गहराई लगभग 11,000 मीटर है।"}, "status": "verified", "active": true}, {"id": "QC100", "cat": "literature", "diff": "EXPERT", "q": {"en": "Who became the first Asian to win the Nobel Prize in Literature in 1913?", "hi": "1913 में साहित्य का नोबेल पुरस्कार जीतने वाले पहले एशियाई कौन बने?"}, "opts": {"en": {"A": "Yasunari Kawabata", "B": "Rabindranath Tagore", "C": "Kenzaburo Oe", "D": "Orhan Pamuk"}, "hi": {"A": "यासुनारी कावाबाता", "B": "रवींद्रनाथ टैगोर", "C": "केंज़ाबुरो ओए", "D": "ओरहान पामुक"}}, "ans": "B", "exp": {"en": "Tagore won the Nobel Prize for Literature for 'Gitanjali'.", "hi": "टैगोर को 'गीतांजलि' के लिए साहित्य का नोबेल पुरस्कार मिला।"}, "status": "verified", "active": true}, {"id": "QC101", "cat": "indian-constitution", "diff": "EXPERT", "q": {"en": "Which schedule of the Indian Constitution deals with the anti-defection law?", "hi": "भारतीय संविधान की कौन सी अनुसूची दल-बदल विरोधी कानून से संबंधित है?"}, "opts": {"en": {"A": "8th Schedule", "B": "9th Schedule", "C": "10th Schedule", "D": "11th Schedule"}, "hi": {"A": "8वीं अनुसूची", "B": "9वीं अनुसूची", "C": "10वीं अनुसूची", "D": "11वीं अनुसूची"}}, "ans": "C", "exp": {"en": "The Tenth Schedule was added by the 52nd Amendment in 1985.", "hi": "दसवीं अनुसूची 1985 में 52वें संशोधन द्वारा जोड़ी गई।"}, "status": "verified", "active": true}, {"id": "QC102", "cat": "artificial-intelligence", "diff": "EXPERT", "q": {"en": "Which optimization technique computes gradients of a loss function with respect to neural network weights?", "hi": "न्यूरल नेटवर्क में लॉस फ़ंक्शन के ग्रेडिएंट की गणना किस तकनीक से की जाती है?"}, "opts": {"en": {"A": "K-Means Clustering", "B": "Backpropagation", "C": "Principal Component Analysis", "D": "Decision Pruning"}, "hi": {"A": "के-मीन्स क्लस्टरिंग", "B": "बैकप्रोपेगेशन", "C": "प्रिंसिपल कंपोनेंट एनालिसिस", "D": "डिसीजन प्रूनिंग"}}, "ans": "B", "exp": {"en": "Backpropagation uses the chain rule to train neural networks.", "hi": "बैकप्रोपेगेशन चेन रूल द्वारा नेटवर्क के वेट्स अपडेट करता है।"}, "status": "verified", "active": true}, {"id": "QC103", "cat": "world-knowledge", "diff": "EXPERT", "q": {"en": "Which treaty signed in 1987 phased out ozone-depleting CFCs?", "hi": "ओज़ोन परत को नुकसान पहुँचाने वाले CFCs को चरणबद्ध समाप्त करने वाली 1987 की संधि कौन सी थी?"}, "opts": {"en": {"A": "Kyoto Protocol", "B": "Paris Agreement", "C": "Montreal Protocol", "D": "Basel Convention"}, "hi": {"A": "क्योटो प्रोटोकॉल", "B": "पेरिस समझौता", "C": "मॉन्ट्रियल प्रोटोकॉल", "D": "बेसल कन्वेंशन"}}, "ans": "C", "exp": {"en": "The Montreal Protocol is considered one of the most successful environmental treaties.", "hi": "मॉन्ट्रियल प्रोटोकॉल सबसे सफल पर्यावरण संधियों में माना जाता है।"}, "status": "verified", "active": true}, {"id": "QC104", "cat": "famous-personalities", "diff": "EXPERT", "q": {"en": "Who was the first Indian scientist to win the Nobel Prize in Physics?", "hi": "भौतिकी में नोबेल पुरस्कार जीतने वाले पहले भारतीय वैज्ञानिक कौन थे?"}, "opts": {"en": {"A": "Homi Bhabha", "B": "Vikram Sarabhai", "C": "C. V. Raman", "D": "S. Chandrasekhar"}, "hi": {"A": "होमी भाभा", "B": "विक्रम साराभाई", "C": "सी. वी. रमन", "D": "एस. चंद्रशेखर"}}, "ans": "C", "exp": {"en": "C. V. Raman won the 1930 Nobel Prize for discovering the Raman Effect.", "hi": "सी. वी. रमन को रमन प्रभाव की खोज के लिए 1930 में नोबेल मिला।"}, "status": "verified", "active": true}, {"id": "QC105", "cat": "science", "diff": "EXPERT", "q": {"en": "What is the phenomenon where a liquid's resistance to flow is measured?", "hi": "किसी द्रव के बहने के प्रतिरोध को क्या कहते हैं?"}, "opts": {"en": {"A": "Surface Tension", "B": "Viscosity", "C": "Buoyancy", "D": "Capillarity"}, "hi": {"A": "पृष्ठ तनाव", "B": "श्यानता", "C": "उत्प्लावन", "D": "केशिकात्व"}}, "ans": "B", "exp": {"en": "Viscosity quantifies internal friction within a moving fluid.", "hi": "श्यानता द्रव के भीतर बहने के प्रतिरोध को मापती है।"}, "status": "verified", "active": true}];
+
+const I18N = {
+  en: {
+    back:'Back', play_now:'Play Now', best_prize:'Best Prize', games:'Games', accuracy:'Accuracy',
+    daily_streak:'Streak', resume_available:'Interrupted Game Found!', resume:'Resume', discard:'Discard',
+    single_player:'Single Player', single_sub:'16 Qs to ₹7 Crore',
+    leaderboard:'Leaderboard', lb_sub:'Top rankings',
+    prize_ladder:'Prize Ladder', ladder_sub:'Q5 & Q10 safe',
+    profile:'Profile', prof_sub:'Avatar & stats',
+    game_history:'History', hist_sub:'Past games',
+    achievements:'Achievements', ach_sub:'Badges & XP',
+    settings:'Settings', set_sub:'Audio & language',
+    select_category:'Category', select_difficulty:'Difficulty Mode', difficulty_guide:'Difficulty Info',
+    start_game:'Start 16-Q Game →',
+    playing_for:'Playing for:', secured:'Secured:', ll_poll:'Poll', ll_phone:'Phone', ll_expert:'Ask Expert', ll_dip:'2x Dip',
+    quit_take:'Quit', lock_answer:'Lock', paused:'Game Paused', paused_sub:'Timer is stopped. Ready to return?',
+    restart:'Restart New Game', quit_dashboard:'Save & Return', final_prize:'Final Virtual Prize',
+    play_again:'Play Again', dashboard:'Dashboard', crorepati_win:'CROREPATI CHAMPION!', win_sub:'You answered all 16 questions up to ₹7 Crore!',
+    display_name:'Display Name', choose_avatar:'Avatar', save:'Save Profile',
+  },
+  hi: {
+    back:'पीछे', play_now:'अभी खेलें', best_prize:'सर्वश्रेष्ठ', games:'खेल', accuracy:'सटीकता',
+    daily_streak:'स्ट्रीक', resume_available:'अधूरा खेल मिला!', resume:'जारी रखें', discard:'हटाएं',
+    single_player:'सिंगल प्लेयर', single_sub:'₹7 करोड़ तक 16 प्रश्न',
+    leaderboard:'लीडरबोर्ड', lb_sub:'शीर्ष रैंकिंग',
+    prize_ladder:'पुरस्कार सीढ़ी', ladder_sub:'Q5 और Q10 सुरक्षित',
+    profile:'प्रोफ़ाइल', prof_sub:'अवतार और आंकड़े',
+    game_history:'इतिहास', hist_sub:'पिछले खेल',
+    achievements:'उपलब्धियां', ach_sub:'बैज और XP',
+    settings:'सेटिंग्स', set_sub:'ऑडियो और भाषा',
+    select_category:'श्रेणी', select_difficulty:'कठिनाई स्तर', difficulty_guide:'कठिनाई जानकारी',
+    start_game:'16 प्रश्नों का खेल शुरू →',
+    playing_for:'प्रश्न मूल्य:', secured:'सुरक्षित:', ll_poll:'पोल', ll_phone:'फोन', ll_expert:'विशेषज्ञ', ll_dip:'डबल डिप',
+    quit_take:'क्विट', lock_answer:'लॉक', paused:'खेल रुका हुआ है', paused_sub:'टाइमर रुक गया है। वापस लौटें?',
+    restart:'नया खेल शुरू करें', quit_dashboard:'सहेजें और लौटें', final_prize:'अंतिम वर्चुअल पुरस्कार',
+    play_again:'फिर खेलें', dashboard:'डैशबोर्ड', crorepati_win:'करोड़पति चैंपियन!', win_sub:'आपने सभी 16 प्रश्न जीतकर ₹7 करोड़ जीते!',
+    display_name:'प्रदर्शित नाम', choose_avatar:'अवतार', save:'सहेजें',
+  }
+};
+
+const DEFAULT_LADDER = [1000,2000,3000,5000,10000,20000,40000,80000,160000,320000,640000,1250000,2500000,5000000,10000000,70000000];
+const state = {
+  lang:'en', prefs:{music:true, sfx:true, voice:true, readQ:false, volume:0.85, reducedMotion:false},
+  profile:{ displayName:'Challenger', avatar:'👑', xp:0, level:1, totalGames:0, totalWins:0, bestPrize:0, totalCorrect:0, totalAnswered:0, highestLevel:0, dailyStreak:0, bestDailyStreak:0, lastDailyDate:null, playedIds:new Set(), achievements:new Set(), categoriesPlayed:new Set() },
+  rules:{ ladder:[...DEFAULT_LADDER], checkpoints:[5,10], timerSeconds:30 },
+  questions: JSON.parse(JSON.stringify(SAMPLE_QUESTION_BANK)),
+  history:[],
+  leaderboardLocal:[
+    { name:'Aarav_K', mode:'single', score:70000000, correct:16, time:182 },
+    { name:'Priya_S', mode:'single', score:2500000, correct:13, time:210 },
+  ],
+  game:null, savedGame:null, timerInterval:null, pendingTimeout:null, _modalPausedTimer:false, selectedOpt:null,
+};
+
+function saveLocalState() {
+  try {
+    localStorage.setItem('qc_state_v2', JSON.stringify({
+      lang: state.lang, prefs: state.prefs,
+      profile: {
+        ...state.profile,
+        playedIds: Array.from(state.profile.playedIds).slice(-1000),
+        achievements: Array.from(state.profile.achievements),
+        categoriesPlayed: Array.from(state.profile.categoriesPlayed || []),
+      },
+      history: state.history.slice(0, 40),
+      leaderboardLocal: (state.leaderboardLocal || []).slice(0, 50),
+      savedGame: state.savedGame && !state.savedGame.live ? {
+        ...state.savedGame,
+        lifelinesUsed: Array.from(state.savedGame.lifelinesUsed || []),
+        removedOpts: Array.from(state.savedGame.removedOpts || []),
+      } : null,
+    }));
+  } catch(e){ if(e && (e.name==='QuotaExceededError' || e.code===22)) { try { toast(state.lang==='hi'?'स्टोरेज भर गया — छोटी फोटो अपलोड करें':'Storage full — try a smaller profile photo','err'); } catch{} } }
+}
+function loadLocalState() {
+  try {
+    const raw = localStorage.getItem('qc_state_v2');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.lang==='hi'||d.lang==='en') state.lang = d.lang;
+    if (d.prefs) Object.assign(state.prefs, d.prefs);
+    if (d.profile) {
+      Object.assign(state.profile, d.profile, {
+        playedIds: new Set(d.profile.playedIds || []),
+        achievements: new Set(d.profile.achievements || []),
+        categoriesPlayed: new Set(d.profile.categoriesPlayed || []),
+      });
+    }
+    if (Array.isArray(d.history)) state.history = d.history;
+    if (Array.isArray(d.leaderboardLocal) && d.leaderboardLocal.length) state.leaderboardLocal = d.leaderboardLocal;
+    if (d.savedGame && !d.savedGame.live && d.savedGame.order) {
+      state.savedGame = {
+        ...d.savedGame,
+        lifelinesUsed: new Set(Array.isArray(d.savedGame.lifelinesUsed) ? d.savedGame.lifelinesUsed : []),
+        removedOpts: new Set(Array.isArray(d.savedGame.removedOpts) ? d.savedGame.removedOpts : []),
+      };
+    }
+  } catch(e){}
+}
+function confirmResetLocalData() {
+  showModal('Reset Progress?', '<p class="text-xs">This clears your saved local stats, history, and unlocked badges.</p>', [
+    {label:'Cancel', cls:'btn-glass'},
+    {label:'Reset', cls:'btn-danger', onClick:()=>{
+      try { localStorage.removeItem('qc_state_v2'); } catch(e){}
+      state.profile = { displayName:'Challenger', avatar:'👑', xp:0, level:1, totalGames:0, totalWins:0, bestPrize:0, totalCorrect:0, totalAnswered:0, highestLevel:0, dailyStreak:0, bestDailyStreak:0, lastDailyDate:null, playedIds:new Set(), achievements:new Set(), categoriesPlayed:new Set() };
+      state.history = [];
+      state.savedGame = null;
+      state.leaderboardLocal = [
+        { name:'Aarav_K', mode:'single', score:70000000, correct:16, time:182 },
+        { name:'Priya_S', mode:'single', score:2500000, correct:13, time:210 },
+      ];
+      toast('Progress reset.', 'ok'); nav('dashboard');
+    }}
+  ]);
+}
+
+// Audio Engine (SFX + gentle optional ambient music loop)
+let audioCtx = null, bgOsc = null, bgGain = null;
+function ensureAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+  syncBgMusic();
+}
+function syncBgMusic() {
+  if (!audioCtx) return;
+  if (state.prefs.music && state.prefs.volume > 0) {
+    if (!bgOsc) {
+      bgOsc = audioCtx.createOscillator();
+      bgGain = audioCtx.createGain();
+      bgOsc.type = 'sine';
+      bgOsc.frequency.setValueAtTime(110, audioCtx.currentTime);
+      bgGain.gain.setValueAtTime(state.prefs.volume * 0.025, audioCtx.currentTime);
+      bgOsc.connect(bgGain); bgGain.connect(audioCtx.destination);
+      bgOsc.start();
+    } else {
+      bgGain.gain.setValueAtTime(state.prefs.volume * 0.025, audioCtx.currentTime);
+    }
+  } else if (bgOsc) {
+    try { bgOsc.stop(); bgOsc.disconnect(); } catch(e){}
+    bgOsc = null; bgGain = null;
+  }
+}
+function playTone(freq, dur, type='sine', volMult=1, delay=0) {
+  if (!state.prefs.sfx || !audioCtx) return;
+  const t = audioCtx.currentTime + delay, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(Math.max(0.01, state.prefs.volume*0.2*volMult), t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + dur);
+}
+const SFX = {
+  click: ()=>{ensureAudio(); playTone(520,0.08,'triangle',0.6);},
+  select: ()=>{ensureAudio(); playTone(440,0.11,'sine',0.75);},
+  lock: ()=>{ensureAudio(); playTone(320,0.15,'square',0.32); playTone(480,0.2,'triangle',0.48,0.07);},
+  correct: ()=>{ensureAudio(); [523,659,784,1047].forEach((f,i)=>playTone(f,0.26,'triangle',0.85,i*0.08));},
+  wrong: ()=>{ensureAudio(); playTone(210,0.24,'sawtooth',0.4); playTone(160,0.36,'sawtooth',0.38,0.15);},
+  tick: ()=>{ensureAudio(); playTone(880,0.04,'sine',0.24);},
+  lifeline: ()=>{ensureAudio(); [660,880,1174].forEach((f,i)=>playTone(f,0.16,'sine',0.65,i*0.06));},
+  win: ()=>{ensureAudio(); [523,659,784,1047,1318].forEach((f,i)=>playTone(f,0.4,'triangle',0.95,i*0.1));},
+};
+
+
+let _cachedVoices = [];
+if ('speechSynthesis' in window) {
+  const loadV = () => { try { _cachedVoices = window.speechSynthesis.getVoices() || []; } catch {} };
+  loadV();
+  if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') window.speechSynthesis.onvoiceschanged = loadV;
+}
+const STUDIO_EXT = 'mp3';
+const STUDIO_CLIPS = new Set(['hi_start', 'hi_lock', 'hi_correct', 'hi_wrong', 'hi_checkpoint', 'hi_win', 'hi_fifty_fifty', 'hi_audience_poll', 'hi_phone_friend', 'hi_ask_expert', 'hi_double_dip', 'hi_timeout', 'hi_quit', 'hi_double_dip_retry', 'en_start', 'en_lock', 'en_correct', 'en_wrong', 'en_checkpoint', 'en_win', 'en_fifty_fifty', 'en_audience_poll', 'en_phone_friend', 'en_ask_expert', 'en_double_dip', 'en_timeout', 'en_quit', 'en_double_dip_retry']);
+let _studioAudio = null;
+const _audioCache = new Map();
+function preloadStudioVoices(lang) {
+  const prefix = lang === 'hi' ? 'hi' : 'en';
+  for (const id of STUDIO_CLIPS) {
+    if (!id.startsWith(prefix + '_') || _audioCache.has(id)) continue;
+    try {
+      const a = new Audio(`./voices/${id}.${STUDIO_EXT}`);
+      a.preload = 'auto';
+      _audioCache.set(id, a);
+    } catch {}
+  }
+}
+const HOST_VOICE = {
+  stop() {
+    try { if (_studioAudio) { _studioAudio.pause(); _studioAudio.currentTime = 0; } } catch {}
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+  },
+  playClip(key) {
+    try {
+      if (!state.prefs.voice) return;
+      this.stop();
+      const clipId = `${state.lang === 'hi' ? 'hi' : 'en'}_${key}`;
+      if (!STUDIO_CLIPS.has(clipId)) return;
+      let a = _audioCache.get(clipId);
+      if (!a) {
+        a = new Audio(`./voices/${clipId}.${STUDIO_EXT}`);
+        a.preload = 'auto';
+        _audioCache.set(clipId, a);
+      }
+      a.currentTime = 0;
+      a.volume = Math.max(0.1, Math.min(1, state.prefs.volume ?? 0.85));
+      _studioAudio = a;
+      a.play().catch(() => {});
+    } catch {}
+  },
+  speak(text, { interrupt = true, rate = 0.96, pitch = 0.95 } = {}) {
+    try {
+      if (!state.prefs.voice || !('speechSynthesis' in window) || !text) return;
+      if (interrupt) window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text));
+      const lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      u.lang = lang;
+      u.volume = Math.max(0.1, Math.min(1, state.prefs.volume ?? 0.8));
+      u.rate = rate;
+      u.pitch = pitch;
+      const voices = _cachedVoices.length ? _cachedVoices : (window.speechSynthesis.getVoices() || []);
+      const match = state.lang === 'hi'
+        ? (voices.find(v => v.lang === 'hi-IN') || voices.find(v => v.lang.toLowerCase().startsWith('hi')))
+        : (voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang === 'en-GB') || voices.find(v => v.lang.toLowerCase().startsWith('en')));
+      if (match) u.voice = match;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  },
+  say(key) {
+    this.playClip(key);
+  },
+  readQuestion(q) {
+    if (!state.prefs.voice || !state.prefs.readQ || !q) return;
+    const qt = getQText(q, state.lang);
+    const opts = getQOpts(q, state.lang);
+    if (!qt) return;
+    const txt = state.lang === 'hi'
+      ? `${qt}। विकल्प ए: ${opts.A}। बी: ${opts.B}। सी: ${opts.C}। डी: ${opts.D}।`
+      : `${qt}. Option A: ${opts.A}. B: ${opts.B}. C: ${opts.C}. D: ${opts.D}.`;
+    this.speak(txt, { interrupt: false, rate: state.lang === 'hi' ? 0.95 : 0.98 });
+  }
+};
+
+function fmtINR(n) { return '₹' + Number(n||0).toLocaleString('en-IN'); }
+function todayIST() { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); } catch { return new Date().toISOString().slice(0,10); } }
+function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k; }
+function toast(msg, kind='') { const el=document.createElement('div'); el.className='toast '+kind; el.textContent=msg; document.getElementById('toastContainer').appendChild(el); setTimeout(()=>el.remove(), 2800); }
+function showModal(title, html, buttons=[]) {
+  if(document.getElementById('screen-arena')?.classList.contains('active') && state.game && !state.game.locked && state.timerInterval){
+    clearInterval(state.timerInterval); state.timerInterval=null; state._modalPausedTimer=true;
+  }
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  const f = document.getElementById('modalFooter'); f.innerHTML = '';
+  buttons.forEach(b => { const btn = document.createElement('button'); btn.className='btn btn-sm '+(b.cls||'btn-glass'); btn.textContent=b.label; btn.onclick=()=>{ if(b.close!==false) closeModal(); if(b.onClick) b.onClick(); }; f.appendChild(btn); });
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+  if(state._modalPausedTimer){
+    state._modalPausedTimer=false;
+    if(document.getElementById('screen-arena')?.classList.contains('active') && state.game && !state.game.locked) startQuestionTimer();
+  }
+}
+function shuffle(a) { const c=[...a]; for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [c[i],c[j]]=[c[j],c[i]];} return c; }
+function escHtml(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function diffForOrder(o) { return o<=5?'EASY':o<=10?'MEDIUM':o<=15?'HARD':'EXPERT'; }
+function securedForCorrect(cnt) { let s=0; for(const cp of state.rules.checkpoints){ if(cnt>=cp && state.rules.ladder[cp-1]) s=state.rules.ladder[cp-1]; } return s; }
+function clearPendingTimeout() { if(state.pendingTimeout){ clearTimeout(state.pendingTimeout); state.pendingTimeout=null; } }
+function resetDoubleDipBannerText() { const el=document.getElementById('doubleDipBanner'); if(el) el.textContent = state.lang==='hi' ? 'डबल डिप सक्रिय — 2 प्रयास मिल सकते हैं!' : 'Double Dip Active — 2 attempts allowed!'; }
+function unlockAchievement(code) {
+  if(state.profile.achievements.has(code)) return false;
+  state.profile.achievements.add(code);
+  const def = ACHIEVEMENTS_DEF.find(a=>a.code===code);
+  if(def && def.xp) state.profile.xp += def.xp;
+  return true;
+}
+
+function nav(id) {
+  if (id!=='arena') { if(state.timerInterval){ clearInterval(state.timerInterval); state.timerInterval=null; } clearPendingTimeout(); state._modalPausedTimer=false; }
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  document.getElementById('screen-'+id)?.classList.add('active');
+  document.getElementById('topbar').style.display = id==='splash' ? 'none' : 'flex';
+  window.scrollTo({top:0, behavior:'instant'});
+  if (id==='dashboard') refreshDashboard();
+  if (id==='single-setup') populateSingleSetup();
+  if (id==='ladder-view') renderLadder(document.getElementById('standaloneLadder'), -1);
+  if (id==='profile') renderProfile();
+  if (id==='history') renderHistory();
+  if (id==='leaderboard') renderLeaderboard();
+  if (id==='achievements') renderAchievements();
+  if (id==='settings') renderSettings();
+  applyI18n();
+}
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { const k=el.getAttribute('data-i18n'); if(I18N[state.lang]?.[k]) el.textContent=I18N[state.lang][k]; });
+  document.getElementById('langOptEn')?.classList.toggle('active', state.lang==='en'); document.getElementById('langOptHi')?.classList.toggle('active', state.lang==='hi');
+  if (document.getElementById('screen-single-setup')?.classList.contains('active')) populateSingleSetup();
+  if (document.getElementById('screen-achievements')?.classList.contains('active')) renderAchievements();
+  if (state.game && document.getElementById('screen-arena')?.classList.contains('active')) {
+    renderCurrentQuestionText();
+    const catObj = CATEGORIES.find(c=>c.slug===(state.game.currentQ?.cat||state.game.currentQ?.category_slug));
+    const cb = document.getElementById('arenaCatBadge'); if(cb) cb.textContent = catObj ? catObj[state.lang] : 'General';
+    if(state.game.doubleDipActive && state.game.doubleDipLeft===2) resetDoubleDipBannerText();
+  }
+}
+function setLanguage(l) { state.lang = l==='hi'?'hi':'en'; saveLocalState(); applyI18n(); toast(state.lang==='hi'?'भाषा हिंदी में बदली गई':'Language switched to English','ok'); }
+function toggleLanguage() { setLanguage(state.lang==='en'?'hi':'en'); }
+function finishSplash() { ensureAudio(); preloadStudioVoices(state.lang); SFX.click(); nav('dashboard'); }
+
+function refreshDashboard() {
+  const da = document.getElementById('dashAvatar'); if (state.profile.photo) da.innerHTML = `<img src="${state.profile.photo}" class="avatar-photo" alt="Avatar">`; else da.textContent = state.profile.avatar || '👑';
+  document.getElementById('dashName').textContent = state.profile.displayName;
+  document.getElementById('dashLevelBadge').textContent = 'Lv. '+state.profile.level;
+  document.getElementById('dashXpText').textContent = state.profile.xp+' XP';
+  document.getElementById('statBestPrize').textContent = fmtINR(state.profile.bestPrize);
+  document.getElementById('statTotalGames').textContent = state.profile.totalGames;
+  document.getElementById('statAccuracy').textContent = (state.profile.totalAnswered>0?Math.round(state.profile.totalCorrect/state.profile.totalAnswered*100):0)+'%';
+  document.getElementById('statStreak').textContent = state.profile.dailyStreak+' 🔥';
+  const rb = document.getElementById('resumeBanner');
+  if (state.savedGame) { rb.style.display='block'; document.getElementById('resumeBannerDetail').textContent = `Q${state.savedGame.order}/${state.savedGame.total} • ${fmtINR(state.savedGame.currentPrize)}`; }
+  else rb.style.display='none';
+}
+
+function populateSingleSetup() {
+  const sel = document.getElementById('singleCatSelect'); const prev = sel.value;
+  sel.innerHTML = `<option value="">${state.lang==='hi'?'सभी श्रेणियां (मिक्स)':'All Categories (Mixed)'}</option>`;
+  CATEGORIES.forEach(c => { const o = document.createElement('option'); o.value=c.slug; o.textContent=`${c.icon} ${c[state.lang]}`; sel.appendChild(o); });
+  if (prev) sel.value = prev;
+  const active = state.questions.filter(q=>q.active && q.status==='verified').length;
+  const unseen = state.questions.filter(q=>q.active && q.status==='verified' && !state.profile.playedIds.has(q.id)).length;
+  document.getElementById('singlePoolInfo').textContent = `Active verified pool: ${active} questions • Unseen: ${unseen}`;
+}
+function chooseDiffAndPlay(diff) { populateSingleSetup(); document.getElementById('singleDiffSelect').value=diff; nav('single-setup'); }
+function quickStartSingle() { ensureAudio(); startSingleGame({cat:'',diff:''}); }
+
+function pickLocalQuestions(total, cat, diffOverride) {
+  const allPool = state.questions.filter(q=>q.active && q.status==='verified');
+  const pool = cat ? allPool.filter(q=>q.cat===cat) : allPool;
+  const used = new Set(), list = [];
+  let backfilled = false;
+  for (let i=1;i<=total;i++) {
+    const td = diffOverride || diffForOrder(i);
+    let cands = shuffle(pool.filter(q=>q.diff===td && !used.has(q.id)));
+    if (!cands.length) cands = shuffle(pool.filter(q=>!used.has(q.id)));
+    if (!cands.length && cat) { cands = shuffle(allPool.filter(q=>q.diff===td && !used.has(q.id))); if(!cands.length) cands = shuffle(allPool.filter(q=>!used.has(q.id))); if(cands.length) backfilled = true; }
+    const unseen = cands.filter(q=>!state.profile.playedIds.has(q.id));
+    const pick = unseen[0] || cands[0];
+    if (!pick) break;
+    used.add(pick.id); list.push(pick);
+  }
+  return { list, backfilled };
+}
+async function startSingleGame(overrides) {
+  clearPendingTimeout();
+  ensureAudio();
+  preloadStudioVoices(state.lang);
+  const cat = overrides ? overrides.cat : document.getElementById('singleCatSelect').value;
+  const diff = overrides ? overrides.diff : document.getElementById('singleDiffSelect').value;
+  if (IS_LIVE_BACKEND) {
+    toast(state.lang === 'hi' ? 'सवाल लोड हो रहे हैं...' : 'Loading questions...');
+    try {
+      const res = await fetch(`${APP_CONFIG.CLOUDFLARE_WORKER_API_URL.replace(/\/$/,'')}/api/game/start`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({mode:'single', language:state.lang, category_slug:cat||null, difficulty:diff||null, exclude_ids:Array.from(state.profile.playedIds).slice(-400)})
+      });
+      if (res.ok) {
+        const data = await res.json();
+        HOST_VOICE.say('start'); state.game = { live:true, sessionId:data.session.id, mode:'single', queue:data.queue||[data.question], order:1, total:data.session.total_questions, correctCount:0, currentPrize:0, securedPrize:0, timerMax:data.session.timer_seconds, timerLeft:data.session.timer_seconds, currentQ:data.question, lifelinesUsed:new Set(), removedOpts:new Set(), doubleDipActive:false, doubleDipLeft:0, startedAt:Date.now(), locked:false };
+        nav('arena'); renderArenaQuestion(); return;
+      }
+    } catch (e) {}
+  }
+  const { list, backfilled } = pickLocalQuestions(16, cat, diff);
+  if (list.length < 16) { toast(`Insufficient questions (${list.length}/16). Choose All Categories.`, 'err'); return; }
+  if (backfilled) toast(state.lang==='hi'?'ऑफ़लाइन मोड: बाकी सवाल अन्य श्रेणियों से लिए गए हैं':'Offline mode: extra questions filled from other categories','ok');
+  state.game = { live:false, mode:'single', queue:list, order:1, total:16, correctCount:0, currentPrize:0, securedPrize:0, timerMax:state.rules.timerSeconds, timerLeft:state.rules.timerSeconds, currentQ:list[0], lifelinesUsed:new Set(), removedOpts:new Set(), doubleDipActive:false, doubleDipLeft:0, startedAt:Date.now(), locked:false };
+  SFX.lifeline(); HOST_VOICE.say('start'); nav('arena'); renderArenaQuestion();
+}
+
+function getQText(q, lang) {
+  if (!q) return '';
+  if (q[lang] && typeof q[lang].q === 'string') return q[lang].q;
+  if (q.q && typeof q.q[lang] === 'string') return q.q[lang];
+  if (lang === 'hi' && q.question_hi) return q.question_hi;
+  if (q.question_en) return q.question_en;
+  if (q.en && typeof q.en.q === 'string') return q.en.q;
+  if (q.q && typeof q.q.en === 'string') return q.q.en;
+  return '';
+}
+function getQOpts(q, lang) {
+  if (!q) return { A:'', B:'', C:'', D:'' };
+  if (q[lang] && q[lang].opts) return q[lang].opts;
+  if (q.opts && q.opts[lang]) return q.opts[lang];
+  if (lang === 'hi' && q.options_hi) return q.options_hi;
+  if (q.options_en) return q.options_en;
+  if (q.en && q.en.opts) return q.en.opts;
+  if (q.opts && q.opts.en) return q.opts.en;
+  return { A:'', B:'', C:'', D:'' };
+}
+function renderCurrentQuestionText() {
+  const g = state.game; if (!g || !g.currentQ) return;
+  const qEl = document.getElementById('arenaQuestionText');
+  if (qEl) qEl.textContent = getQText(g.currentQ, state.lang) || 'Question unavailable';
+  const opts = getQOpts(g.currentQ, state.lang);
+  ['A','B','C','D'].forEach(k => {
+    const val = document.querySelector(`#opt-${k} .opt-val`);
+    if (val) val.textContent = opts[k] || '';
+  });
+}
+
+function renderLadder(container, currentOrder) {
+  if (!container) return;
+  const ladder = state.rules.ladder || DEFAULT_LADDER;
+  const cps = new Set(state.rules.checkpoints || [5, 10]);
+  container.innerHTML = ladder.map((amt, idx) => {
+    const qNum = idx + 1;
+    const cls = ['ladder-row'];
+    if (cps.has(qNum)) cls.push('checkpoint');
+    if (currentOrder > 0 && qNum < currentOrder) cls.push('passed');
+    if (qNum === currentOrder) cls.push('current');
+    return `<div class="${cls.join(' ')}"><span>${qNum}${cps.has(qNum) ? ' ★' : ''}</span><span>${fmtINR(amt)}</span></div>`;
+  }).join('');
+}
+
+function renderArenaQuestion() {
+  const g=state.game; if(!g) return; state.selectedOpt=null; g.locked=false;
+  document.getElementById('lockAnswerBtn').disabled=true;
+  document.getElementById('arenaExplanation').style.display='none';
+  resetDoubleDipBannerText();
+  document.getElementById('doubleDipBanner').style.display=g.doubleDipActive?'flex':'none';
+  if (!g.currentQ) { document.getElementById('arenaQuestionText').textContent='Question failed to load. Tap Quit and retry.'; return; }
+  const catObj = CATEGORIES.find(c=>c.slug===(g.currentQ.cat||g.currentQ.category_slug));
+  document.getElementById('arenaQBadge').textContent=`Q ${g.order} / ${g.total}`;
+  document.getElementById('arenaDiffBadge').textContent=g.currentQ.diff||g.currentQ.difficulty;
+  document.getElementById('arenaCatBadge').textContent=catObj?catObj[state.lang]:'General';
+  document.getElementById('arenaTargetPrize').textContent=fmtINR(state.rules.ladder[g.order-1]||0);
+  document.getElementById('arenaSecuredPrize').textContent=fmtINR(g.securedPrize);
+  const grid = document.getElementById('arenaOptionsGrid'); grid.innerHTML='';
+  const opts = getQOpts(g.currentQ, state.lang);
+  ['A','B','C','D'].forEach(k=>{
+    const b = document.createElement('button'); b.id='opt-'+k; b.className='opt-btn'+(g.removedOpts.has(k)?' removed':'');
+    b.innerHTML=`<span class="opt-key">${k}</span><span class="opt-val">${escHtml(opts[k])}</span>`; b.onclick=()=>selectOption(k); grid.appendChild(b);
+  });
+  ['fifty_fifty','audience_poll','phone_friend','ask_expert','double_dip'].forEach(c=>{ const btn=document.getElementById('ll-'+c); if(btn) btn.disabled=g.lifelinesUsed.has(c); });
+  renderCurrentQuestionText(); renderLadder(document.getElementById('arenaLadder'), g.order); HOST_VOICE.readQuestion(g.currentQ); startQuestionTimer();
+}
+function selectOption(k) {
+  if(!state.game||state.game.locked||state.game.removedOpts.has(k)) return;
+  SFX.select(); state.selectedOpt=k;
+  document.querySelectorAll('#arenaOptionsGrid .opt-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('opt-'+k)?.classList.add('selected');
+  document.getElementById('lockAnswerBtn').disabled=false;
+}
+function startQuestionTimer() {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  const g=state.game; if(!g) return;
+  const ring=document.getElementById('timerRing'), txt=document.getElementById('timerText');
+  const upd=()=>{ txt.textContent=Math.max(0,Math.ceil(g.timerLeft)); ring.style.strokeDashoffset=169.6*(1-Math.max(0,g.timerLeft/g.timerMax)); ring.style.stroke=g.timerLeft<=5?'#ff4757':(g.timerLeft<=10?'#ff9f43':'#ffd166'); };
+  upd();
+  state.timerInterval=setInterval(()=>{
+    if(!state.game||state.game.locked) return;
+    g.timerLeft-=1; if(g.timerLeft<=5&&g.timerLeft>0) SFX.tick(); upd();
+    if(g.timerLeft<=0){ clearInterval(state.timerInterval); state.timerInterval=null; submitLockedAnswer('T'); }
+  },1000);
+}
+function confirmLockModal() {
+  if(!state.selectedOpt||!state.game) return;
+  showModal(state.lang==='hi'?'उत्तर लॉक करें?':'Lock Final Answer?', state.lang==='hi'?`<p class="text-xs"><strong>विकल्प ${state.selectedOpt}</strong> लॉक करें? लॉक करने के बाद इसे बदला नहीं जा सकेगा।</p>`:`<p class="text-xs">Lock <strong>Option ${state.selectedOpt}</strong>? Once locked, it cannot be changed.</p>`,
+    [{label:state.lang==='hi'?'नहीं':'Cancel',cls:'btn-glass'},{label:state.lang==='hi'?'हाँ, लॉक करें':'Yes, Lock!',cls:'btn-gold',onClick:()=>submitLockedAnswer(state.selectedOpt)}]);
+}
+function confirmQuitModal() {
+  if(!state.game) return;
+  showModal(state.lang==='hi'?'खेल छोड़ें?':'Quit & Claim Prize?', state.lang==='hi'?`<p class="text-xs"><strong>${fmtINR(state.game.currentPrize||0)}</strong> वर्चुअल पॉइंट्स लेकर खेल छोड़ें?</p>`:`<p class="text-xs">Walk away with <strong>${fmtINR(state.game.currentPrize||0)}</strong> in virtual points?</p>`,
+    [{label:state.lang==='hi'?'खेलते रहें':'Keep Playing',cls:'btn-glass'},{label:state.lang==='hi'?'छोड़ें और जीत लें':'Quit & Claim',cls:'btn-danger',onClick:quitCurrentGame}]);
+}
+async function submitLockedAnswer(opt) {
+  const g=state.game; if(!g||g.locked) return; g.locked=true;
+  if(state.timerInterval){clearInterval(state.timerInterval); state.timerInterval=null;}
+  SFX.lock(); HOST_VOICE.say('lock'); document.getElementById('lockAnswerBtn').disabled=true;
+  if(g.live && IS_LIVE_BACKEND) {
+    try {
+      const res=await fetch(`${APP_CONFIG.CLOUDFLARE_WORKER_API_URL.replace(/\/$/,'')}/api/game/answer`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:g.sessionId,question_id:g.currentQ.id,selected_option:opt,order:g.order,total:g.total,correct_count:g.correctCount})});
+      const data=await res.json(); if(!res.ok) throw new Error(data.error||'Answer failed');
+      if(!data.correct&&opt!=='T'&&g.doubleDipActive&&g.doubleDipLeft===2){ g.doubleDipLeft=1; g.locked=false; g.removedOpts.add(opt); document.getElementById('opt-'+opt)?.classList.add('wrong','removed'); document.getElementById('doubleDipBanner').textContent=state.lang==='hi'?'पहला प्रयास गलत! डबल डिप से 1 और मौका मिला है।':'First pick wrong! Double Dip gives 1 more try.'; SFX.wrong(); HOST_VOICE.say('double_dip_retry'); startQuestionTimer(); return; }
+      if(g.currentQ?.id) state.profile.playedIds.add(g.currentQ.id); if(g.currentQ?.cat||g.currentQ?.category_slug) state.profile.categoriesPlayed.add(g.currentQ.cat||g.currentQ.category_slug); handleAnswerOutcome(opt,data); return;
+    } catch(err){ toast(err.message,'err'); g.locked=false; startQuestionTimer(); return; }
+  }
+  const q=g.currentQ, isTimeout=opt==='T', isCorrect=!isTimeout&&opt===q.ans;
+  if(!isCorrect&&!isTimeout&&g.doubleDipActive&&g.doubleDipLeft===2){
+    g.doubleDipLeft=1; g.locked=false; g.removedOpts.add(opt);
+    document.getElementById('opt-'+opt)?.classList.add('wrong','removed');
+    document.getElementById('doubleDipBanner').textContent=state.lang==='hi'?'पहला प्रयास गलत! डबल डिप से 1 और मौका मिला है।':'First pick wrong! Double Dip gives 1 more try.';
+    SFX.wrong(); HOST_VOICE.say('double_dip_retry'); startQuestionTimer(); return;
+  }
+  state.profile.playedIds.add(q.id); if(q.cat||q.category_slug) state.profile.categoriesPlayed.add(q.cat||q.category_slug);
+  const prizeForQ=state.rules.ladder[g.order-1]||0;
+  const nextSecured=securedForCorrect(g.correctCount+(isCorrect?1:0));
+  handleAnswerOutcome(opt, {
+    correct:isCorrect, correct_option:q.ans, explanation_en:q.exp.en, explanation_hi:q.exp.hi,
+    prize_amount:isCorrect?prizeForQ:g.securedPrize, secured_amount:isCorrect?nextSecured:g.securedPrize,
+    game_over:!isCorrect||g.order>=g.total, status:isTimeout?'timeout':(isCorrect?(g.order>=g.total?'won':'active'):'lost')
+  });
+}
+function handleAnswerOutcome(opt, data) {
+  const g=state.game; if(!g) return;
+  if(data.double_dip_retry){ g.locked=false; g.removedOpts.add(opt); document.getElementById('opt-'+opt)?.classList.add('wrong','removed'); SFX.wrong(); startQuestionTimer(); return; }
+  document.getElementById('opt-'+data.correct_option)?.classList.add('correct');
+  if(opt!=='T'&&!data.correct) document.getElementById('opt-'+opt)?.classList.add('wrong');
+  const expText=state.lang==='hi'?(data.explanation_hi||data.explanation_en):(data.explanation_en||data.explanation_hi);
+  document.getElementById('expTitle').textContent=data.correct?'✅ Correct!':'❌ Correct Answer: '+data.correct_option;
+  document.getElementById('expText').textContent=expText||''; document.getElementById('arenaExplanation').style.display='block';
+  if(data.correct){
+    SFX.correct(); const hitCp = state.rules.checkpoints.includes(g.correctCount+1); HOST_VOICE.say(hitCp ? 'checkpoint' : 'correct'); g.correctCount+=1; g.currentPrize=data.prize_amount; g.securedPrize=data.secured_amount; g.doubleDipActive=false; g.doubleDipLeft=0;
+    clearPendingTimeout();
+    state.pendingTimeout = setTimeout(()=>{
+      state.pendingTimeout = null;
+      if(!state.game) return;
+      if(data.game_over||g.order>=g.total) finalizeGame('won',data.prize_amount,data.correct_option,expText);
+      else { g.order+=1; g.removedOpts=new Set(); g.timerLeft=g.timerMax; g.currentQ=(data.next_question)||(g.queue&&g.queue[g.order-1]); renderArenaQuestion(); }
+    }, 900);
+  } else {
+    SFX.wrong(); HOST_VOICE.say(opt==='T' ? 'timeout' : 'wrong');
+    clearPendingTimeout();
+    state.pendingTimeout = setTimeout(()=>{ state.pendingTimeout=null; if(state.game) finalizeGame(data.status||'lost',data.secured_amount,data.correct_option,expText); }, 1700);
+  }
+}
+async function quitCurrentGame() {
+  if(!state.game) return; clearPendingTimeout(); if(state.timerInterval){ clearInterval(state.timerInterval); state.timerInterval=null; }
+  const prize=state.game.currentPrize||0;
+  HOST_VOICE.say('quit'); finalizeGame('quit', prize, '', 'You safely walked away with your virtual winnings.');
+}
+function finalizeGame(status, prize, correctOpt, expText) {
+  const g=state.game; if(!g) return; clearPendingTimeout(); if(state.timerInterval){ clearInterval(state.timerInterval); state.timerInterval=null; }
+  const duration=Math.max(1,Math.round((Date.now()-g.startedAt)/1000));
+  state.profile.totalGames+=1; if(status==='won') state.profile.totalWins+=1;
+  if(prize>state.profile.bestPrize) state.profile.bestPrize=prize;
+  state.profile.totalCorrect+=g.correctCount; state.profile.totalAnswered+=g.correctCount+(status==='lost'||status==='timeout'?1:0);
+  if(g.correctCount>state.profile.highestLevel) state.profile.highestLevel=g.correctCount;
+  state.profile.xp+=g.correctCount*50+(status==='won'?500:0);
+  const _today = todayIST();
+  const _yday = (() => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()-864e5)); } catch { return new Date(Date.now()-864e5).toISOString().slice(0,10); } })();
+  if (state.profile.lastDailyDate === _today) { if (!state.profile.dailyStreak) state.profile.dailyStreak = 1; }
+  else if (state.profile.lastDailyDate === _yday) { state.profile.dailyStreak = (state.profile.dailyStreak || 0) + 1; }
+  else { state.profile.dailyStreak = 1; }
+  state.profile.lastDailyDate = _today;
+  if (state.profile.dailyStreak > (state.profile.bestDailyStreak || 0)) state.profile.bestDailyStreak = state.profile.dailyStreak;
+  unlockAchievement('first_game');
+  if(g.correctCount>=5) unlockAchievement('perfect_five');
+  if(g.correctCount>=10) unlockAchievement('perfect_ten');
+  if(state.profile.categoriesPlayed && state.profile.categoriesPlayed.size>=5) unlockAchievement('knowledge_explorer');
+  if(state.profile.totalCorrect>=100) unlockAchievement('quiz_master');
+  if(state.profile.totalGames>=100) unlockAchievement('hundred_games');
+  if(status==='won'){ HOST_VOICE.say('win'); unlockAchievement('first_victory'); unlockAchievement('crorepati_champion'); }
+  state.profile.level = Math.floor(state.profile.xp/500)+1;
+  state.history.unshift({date:new Date().toLocaleDateString('en-IN'),mode:g.mode,status,correct:`${g.correctCount}/${g.total}`,prize,duration:duration+'s'});
+  state.leaderboardLocal.push({name:state.profile.displayName,mode:g.mode,score:prize,correct:g.correctCount,time:duration,ts:Date.now()});
+  state.leaderboardLocal.sort((a,b)=>b.score-a.score||a.time-b.time);
+  if(state.leaderboardLocal.length>50) state.leaderboardLocal=state.leaderboardLocal.slice(0,50);
+  state.savedGame=null; state.game=null; saveLocalState();
+  if(status==='won'){ SFX.win(); document.getElementById('winPrize').textContent=fmtINR(prize); nav('winner'); launchConfetti(); }
+  else {
+    document.getElementById('goIcon').textContent=status==='quit'?'💼':(status==='timeout'?'⏰':'💔');
+    document.getElementById('goTitle').textContent=status==='quit'?'Smart Walkaway!':(status==='timeout'?"Time's Up!":'Game Over');
+    document.getElementById('goReason').textContent=`${g.correctCount}/${g.total} correct in ${duration}s.`;
+    document.getElementById('goPrize').textContent=fmtINR(prize);
+    document.getElementById('goDetailBox').innerHTML=correctOpt?`<strong>Correct Answer: Option ${correctOpt}</strong><br>${escHtml(expText)}`:escHtml(expText);
+    nav('gameover');
+  }
+}
+function openPause(){
+  if(!state.game) return;
+  clearPendingTimeout();
+  if(state.timerInterval){ clearInterval(state.timerInterval); state.timerInterval=null; }
+  const qb = document.getElementById('pauseQuitBtn');
+  if(qb) qb.textContent = state.game.live ? (state.lang==='hi'?'लाइव खेल छोड़ें':'Quit Live Game') : t('quit_dashboard');
+  nav('pause');
+}
+function resumeFromPause(){
+  if(!state.game) return nav('dashboard');
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  document.getElementById('screen-arena')?.classList.add('active');
+  document.getElementById('topbar').style.display = 'flex';
+  if(!state.game.locked) startQuestionTimer();
+}
+function quitToDashboardFromPause(){
+  if(state.game && state.game.live){
+    toast(state.lang==='hi'?'लाइव खेल स्थानीय रूप से सेव नहीं होता — डैशबोर्ड पर लौटे':'Live session ended — returned to dashboard','ok');
+  } else if(state.game){
+    state.savedGame=state.game;
+  }
+  state.game=null; saveLocalState(); nav('dashboard');
+}
+function resumeSavedGame(){ if(!state.savedGame) return; state.game={...state.savedGame, lifelinesUsed:new Set(state.savedGame.lifelinesUsed||[]), removedOpts:new Set(state.savedGame.removedOpts||[])}; state.savedGame=null; saveLocalState(); nav('arena'); renderArenaQuestion(); }
+function discardSavedGame(){ state.savedGame=null; saveLocalState(); refreshDashboard(); }
+function openMobileLadder(){ const d=document.createElement('div'); d.className='ladder-list'; renderLadder(d, state.game?state.game.order:-1); showModal(t('prize_ladder'),d.outerHTML,[{label:'Close',cls:'btn-gold'}]); }
+
+async function useLifeline(code) {
+  const g=state.game; if(!g||g.locked||g.lifelinesUsed.has(code)) return;
+  let payload=null;
+  if (g.live && IS_LIVE_BACKEND && g.currentQ && !g.currentQ.ans) {
+    try {
+      const res = await fetch(`${APP_CONFIG.CLOUDFLARE_WORKER_API_URL.replace(/\/$/,'')}/api/game/lifeline`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ question_id: g.currentQ.id, code })
+      });
+      if (res.ok) payload = await res.json();
+      else { toast('Lifeline error, try again.', 'err'); return; }
+    } catch { toast('Network error for lifeline.', 'err'); return; }
+  }
+  if (!payload) {
+    const correct=g.currentQ.ans, wrongs=['A','B','C','D'].filter(o=>o!==correct);
+  if(code==='fifty_fifty') payload={removed_options:shuffle(wrongs).slice(0,2)};
+  else if(code==='audience_poll'){
+    const top=Math.random()<0.96?correct:shuffle(wrongs)[0], topPct=56+Math.floor(Math.random()*23);
+    let rem=100-topPct; const others=shuffle(['A','B','C','D'].filter(o=>o!==top)); const poll={[top]:topPct};
+    others.forEach((o,i)=>{ if(i===others.length-1) poll[o]=rem; else { const p=Math.floor(Math.random()*(rem+1)); poll[o]=p; rem-=p; }});
+    payload={poll};
+  } else if(code==='phone_friend'){
+    const sug=Math.random()<0.92?correct:shuffle(wrongs)[0];
+    payload={suggestion:sug,message_en:`I'm pretty confident about Option ${sug}!`,message_hi:`मेरा मानना है कि सही उत्तर विकल्प ${sug} है!`};
+  } else if(code==='ask_expert'){
+    const right=Math.random()<0.98, sug=right?correct:shuffle(wrongs)[0];
+    payload={suggestion:sug,confidence:right?86+Math.floor(Math.random()*12):60+Math.floor(Math.random()*14),message_en:`Option ${sug} is the most probable answer.`,message_hi:`विकल्प ${sug} सबसे संभावित सही उत्तर है।`};
+  } else if(code==='double_dip') payload={active:true,attempts_left:2};
+  }
+  SFX.lifeline(); HOST_VOICE.say(code); g.lifelinesUsed.add(code); document.getElementById('ll-'+code).disabled=true;
+  if(code==='fifty_fifty'){ payload.removed_options.forEach(o=>{g.removedOpts.add(o); document.getElementById('opt-'+o)?.classList.add('removed');}); toast('50:50 removed 2 options!','ok'); }
+  else if(code==='audience_poll'){
+    const p=payload.poll;
+    showModal('📊 Audience Poll', `<div class="poll-bars">`+['A','B','C','D'].map(k=>`<div class="poll-col"><div class="text-xs text-gold"><strong>${p[k]}%</strong></div><div class="poll-bar-track"><div class="poll-bar-fill" style="height:${p[k]}%"></div></div><div class="text-xs">${k}</div></div>`).join('')+`</div>`, [{label:'Got It',cls:'btn-gold'}]);
+  } else if(code==='phone_friend'){ showModal('📞 Phone a Friend', `<div class="glass blue"><p style="font-size:1.06rem;line-height:1.5;font-weight:700;color:#fff;"><strong style="color:#38e0ff;">Friend:</strong> "${escHtml(state.lang==='hi'?payload.message_hi:payload.message_en)}"</p></div>`, [{label:'Thanks!',cls:'btn-gold'}]); }
+  else if(code==='ask_expert'){ showModal('🎓 Ask an Expert', `<div class="glass blue"><p style="font-size:1.06rem;line-height:1.5;font-weight:700;color:#fff;"><strong style="color:#ffd166;">Expert:</strong> "${escHtml(state.lang==='hi'?payload.message_hi:payload.message_en)}"</p><div class="mt-2" style="font-size:0.98rem;font-weight:800;color:#2ef28d;">Confidence: ${payload.confidence}%<div class="loader-bar" style="width:100%;height:7px;margin-top:7px;"><div class="loader-fill" style="width:${payload.confidence}%;animation:none;"></div></div></div></div>`, [{label:'Continue',cls:'btn-gold'}]); }
+  else if(code==='double_dip'){ g.doubleDipActive=true; g.doubleDipLeft=2; resetDoubleDipBannerText(); document.getElementById('doubleDipBanner').style.display='flex'; toast('Double Dip active!','ok'); }
+}
+
+
+function renderProfile(){
+  const p = state.profile;
+  document.getElementById('profNameInput').value = p.displayName || 'Challenger';
+  const prevEl = document.getElementById('profPhotoPreview');
+  if (prevEl) {
+    if (p.photo) prevEl.innerHTML = `<img src="${p.photo}" class="avatar-photo-lg" alt="Profile Photo">`;
+    else prevEl.textContent = p.avatar || '👑';
+  }
+  const remBtn = document.getElementById('removePhotoBtn');
+  if (remBtn) remBtn.style.display = p.photo ? 'inline-flex' : 'none';
+  document.getElementById('profAvatarGrid').innerHTML = AVATARS.map(a => `<button type="button" class="icon-btn ${p.avatar===a?'btn-gold':''}" style="font-size:1.25rem;" onclick="state.profile.avatar='${a}'; state.profile.photo=null; saveLocalState(); renderProfile(); refreshDashboard();">${a}</button>`).join('');
+  document.getElementById('pStatLevel').textContent = p.level;
+  document.getElementById('pStatXp').textContent = p.xp;
+  document.getElementById('pStatWins').textContent = p.totalWins;
+  document.getElementById('pStatCorrect').textContent = p.totalCorrect;
+  document.getElementById('pStatHighest').textContent = p.highestLevel;
+  document.getElementById('pStatBestStreak').textContent = p.bestDailyStreak;
+}
+
+function handleProfilePhotoUpload(ev) {
+  const file = ev?.target?.files?.[0];
+  if (ev?.target) ev.target.value = '';
+  if (!file) return;
+  if (!file.type || !file.type.startsWith('image/')) { toast(state.lang==='hi'?'कृपया सही इमेज फाइल चुनें':'Please select a valid image file', 'err'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      state.profile.photo = canvas.toDataURL('image/jpeg', 0.82);
+      saveLocalState();
+      renderProfile();
+      refreshDashboard();
+      toast(state.lang==='hi'?'प्रोफ़ाइल फोटो सेव हो गई!':'Profile photo saved!', 'ok');
+    };
+    img.onerror = () => toast(state.lang==='hi'?'यह इमेज लोड नहीं हो सकी — दूसरी फाइल चुनें':'Could not read this image — try another file', 'err');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function removeProfilePhoto() {
+  state.profile.photo = null;
+  saveLocalState();
+  renderProfile();
+  refreshDashboard();
+  toast(state.lang==='hi'?'फोटो हटा दी गई':'Photo removed', 'ok');
+}
+function saveProfileEdits(){
+  const name = (document.getElementById('profNameInput').value || '').trim().slice(0,24);
+  if (!name) return toast('Enter a valid name', 'err');
+  state.profile.displayName = name;
+  saveLocalState();
+  refreshDashboard();
+  toast('Profile saved!', 'ok');
+}
+function renderHistory(){
+  const tb = document.getElementById('historyTableBody');
+  if (!tb) return;
+  tb.innerHTML = state.history.length
+    ? state.history.map(h => `<tr><td>${escHtml(h.date)}</td><td>${escHtml(h.mode)}</td><td>${escHtml(h.status)}</td><td>${escHtml(h.correct)}</td><td class="text-gold">${fmtINR(h.prize)}</td><td>${escHtml(h.duration)}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="text-center text-muted">No games played yet.</td></tr>';
+}
+let _lbMode = 'single', _lbPeriod = 'all';
+function setLbFilter(kind, val, btn){
+  if (kind === 'mode') _lbMode = val; else _lbPeriod = val;
+  if (btn && btn.parentElement) btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderLeaderboard();
+}
+function renderLeaderboard(){
+  const tb = document.getElementById('leaderboardBody');
+  if (!tb) return;
+  const now = Date.now(), cut = _lbPeriod==='daily'?864e5:(_lbPeriod==='weekly'?6048e5:(_lbPeriod==='monthly'?2592e6:0));
+  const rows = (state.leaderboardLocal || []).filter(r => r.mode === _lbMode && (!cut || (r.ts && (now - r.ts) <= cut))).sort((a,b) => b.score - a.score || a.time - b.time);
+  tb.innerHTML = rows.length
+    ? rows.map((r,i) => `<tr><td><strong>${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</strong></td><td>${escHtml(r.name)}</td><td class="text-gold">${fmtINR(r.score)}</td><td>${r.correct}</td><td>${r.time}s</td></tr>`).join('')
+    : '<tr><td colspan="5" class="text-center text-muted">No entries yet.</td></tr>';
+}
+
+function renderAchievements(){ document.getElementById('achievementsGrid').innerHTML=ACHIEVEMENTS_DEF.map(a=>{ const u=state.profile.achievements.has(a.code); return `<div class="ach-card ${u?'unlocked':'locked'}"><div class="ach-icon">${a.icon}</div><div><div class="text-gold text-xs"><strong>${escHtml(a[state.lang][0])}</strong> ${u?'✅':'🔒'}</div><div class="text-xs text-muted">${escHtml(a[state.lang][1])}</div><div class="text-xs text-cyan">+${a.xp} XP</div></div></div>`; }).join(''); }
+function renderSettings(){
+  document.getElementById('setLangSelect').value=state.lang; document.getElementById('setMusicToggle').checked=state.prefs.music;
+  document.getElementById('setSfxToggle').checked=state.prefs.sfx; document.getElementById('setVolRange').value=Math.round(state.prefs.volume*100);
+  document.getElementById('setVoiceToggle').checked=state.prefs.voice!==false; document.getElementById('setReadQToggle').checked=!!state.prefs.readQ; document.getElementById('setVolLabel').textContent=Math.round(state.prefs.volume*100)+'%'; document.getElementById('setMotionToggle').checked=state.prefs.reducedMotion;
+}
+function updateAudioSetting(){ state.prefs.music=document.getElementById('setMusicToggle').checked; state.prefs.sfx=document.getElementById('setSfxToggle').checked; state.prefs.voice=document.getElementById('setVoiceToggle').checked; state.prefs.readQ=document.getElementById('setReadQToggle').checked; if(!state.prefs.voice) HOST_VOICE.stop(); state.prefs.volume=Number(document.getElementById('setVolRange').value)/100; document.getElementById('setVolLabel').textContent=Math.round(state.prefs.volume*100)+'%'; document.getElementById('soundQuickBtn').textContent=(state.prefs.sfx||state.prefs.voice||state.prefs.music)?'🔊':'🔇'; syncBgMusic(); saveLocalState(); }
+function toggleMuteQuick(){ const next=!(state.prefs.sfx||state.prefs.voice||state.prefs.music); state.prefs.sfx=next; state.prefs.voice=next; state.prefs.music=next; if(!next) HOST_VOICE.stop(); syncBgMusic(); const sc=document.getElementById('setSfxToggle'), vc=document.getElementById('setVoiceToggle'), mc=document.getElementById('setMusicToggle'); if(sc) sc.checked=next; if(vc) vc.checked=next; if(mc) mc.checked=next; document.getElementById('soundQuickBtn').textContent=next?'🔊':'🔇'; saveLocalState(); toast(next?'Audio ON':'Audio Muted'); }
+function updateMotionSetting(){ state.prefs.reducedMotion=document.getElementById('setMotionToggle').checked; document.body.classList.toggle('reduced-motion',state.prefs.reducedMotion); saveLocalState(); }
+
+function initParticles(){
+  const c=document.getElementById('particleCanvas'), ctx=c.getContext('2d'); let w,h;
+  const pts=Array.from({length:28},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+0.6,s:Math.random()*0.0007+0.0002}));
+  const rs=()=>{w=c.width=window.innerWidth; h=c.height=window.innerHeight;}; rs(); window.addEventListener('resize',rs);
+  const draw=()=>{ ctx.clearRect(0,0,w,h); if(!state.prefs.reducedMotion){ pts.forEach(p=>{p.y-=p.s; if(p.y<0){p.y=1;p.x=Math.random();} ctx.beginPath(); ctx.arc(p.x*w,p.y*h,p.r,0,Math.PI*2); ctx.fillStyle='rgba(255,209,102,0.34)'; ctx.fill();}); } requestAnimationFrame(draw); }; draw();
+}
+function launchConfetti(){
+  if(state.prefs.reducedMotion) return;
+  const c=document.getElementById('confettiCanvas'), ctx=c.getContext('2d'); c.width=window.innerWidth; c.height=window.innerHeight;
+  const cols=['#ffd166','#38e0ff','#16db65','#ff4757','#fff'];
+  const ps=Array.from({length:100},()=>({x:Math.random()*c.width,y:-20-Math.random()*160,vx:(Math.random()-0.5)*3.8,vy:2.5+Math.random()*3.8,s:5+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)]}));
+  let fr=0; const step=()=>{ ctx.clearRect(0,0,c.width,c.height); ps.forEach(p=>{p.x+=p.vx; p.y+=p.vy; ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,p.s,p.s*0.6);}); if(++fr<200) requestAnimationFrame(step); else ctx.clearRect(0,0,c.width,c.height); }; step();
+}
+
+document.addEventListener('keydown', e=>{
+  if(document.getElementById('modalBackdrop')?.classList.contains('open')) { if(e.key==='Escape') closeModal(); return; }
+  if(!state.game||!document.getElementById('screen-arena').classList.contains('active')) return;
+  const k=e.key.toUpperCase(); if(['A','B','C','D'].includes(k)) selectOption(k); if(e.key==='Enter'&&state.selectedOpt&&!state.game.locked) confirmLockModal();
+});
+document.getElementById('modalBackdrop')?.addEventListener('click', e=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+window.addEventListener('online',()=>{document.getElementById('offlineBanner').style.display='none'; toast('Back online!','ok');});
+window.addEventListener('offline',()=>{document.getElementById('offlineBanner').style.display='block';});
+window.onload=()=>{
+  loadLocalState(); if(state.prefs.reducedMotion) document.body.classList.add('reduced-motion');
+  document.getElementById('soundQuickBtn').textContent=(state.prefs.sfx||state.prefs.voice||state.prefs.music)?'🔊':'🔇';
+  applyI18n(); initParticles();
+  setTimeout(()=>{ if(document.getElementById('screen-splash').classList.contains('active')) finishSplash(); }, 1550);
+};
+</script>
+</body>
+</html>
