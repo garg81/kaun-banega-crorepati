@@ -1,0 +1,38 @@
+{
+  "name": "Kaun Banega Crorepati",
+  "short_name": "KBC Quiz",
+  "description": "Play in English & Hindi! 16 questions up to ₹7 Crore, lifelines & Battle Room multiplayer.",
+  "id": "/kaun-banega-crorepati/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070a1c",
+  "theme_color": "#070a1c",
+  "lang": "en",
+  "categories": [
+    "games",
+    "education",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
